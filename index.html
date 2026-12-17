@@ -172,8 +172,19 @@ async function start(){
     const actual=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
     if(actual!=='23bdd57e1d0786fe5ba85fffd046f1ef4978c0cbdfbd4d1846affe233345ed7a')throw new Error('Workshop checksum mismatch');
   }
+  const redPatch=JSON.parse(await unpack([Uint8Array.from(atob('H4sIAAAAAAACA5VSTW+bQBD9K44jedl4QfvJZ10fKuXUQ6UcEYcFFhdlCxbgVFGd/95dMHYqx63KYWY08N68eUOaEkIpRTYylC4X5un3nZJl3HtT8eB88w562BKP0phA1Ne7RmqktCqGri5Q0eq2i++m9mrlDKppHmtTO/B4vBuxq5VtflUvyjQ3m42AW7BrdQni5qD1W7LMMpQS7vsM2ciNkKJt+mFRWZ7HtvuxMbjP2hIYeIAs+KnolGr+eCGOxzPCgTNtiENkY2T327f61em/y71ClSyUAQE5DLJ4Blsn1wflGGn3JBSyCEF8GTO2pQp8jEEM7vOIlEwAaEoVKVVFANlNLiOJ3SQkfLJ0p9ufnizLL9aqp6HdOxhdpgWiqKrqaprpRXlup1WVn/shgDC5JvKYeEdFRSg/pFKCBxMVw/wGFXlHhCOah9cO5L4QmFuigOCcUks0rSyIwMhGMq48na+fTpQbew2YR1xwBeLbvvNcqo/lc3ZygnGmjO/1S9u9zqMpNQcWlOHJ7bpy9vDXeOg0ZcglxH4VXIoxMxQZtLGMUUIlgMkJ4CM3HFnP2SYfBebr28qZkPJfyjHHs/LT3/K2RFaw0r2a9bp2MMEnBXMxZncqMjT7KTjl5d/8/F9VdfOMiMdgYiy0Q2DVdo5Ww6Le4KT+xJN6vYa6btQoFCPXX9cP3Eo816OlvjG1BIjYDbMs+w2Vr1QPZQQAAA=='),c=>c.charCodeAt(0))]));
+  for(let n=redPatch.length-1;n>=0;n--){
+    const [from,to,replacement]=redPatch[n];
+    lines.splice(from,to-from,...replacement);
+  }
+  const redGame=lines.join('\n');
+  if(globalThis.crypto?.subtle){
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(redGame));
+    const actual=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+    if(actual!=='ce78f67cd5dd00768e5511fbf38bcbabb26e9dcab1561ccd7baf7d031d76012d')throw new Error('Workshop checksum mismatch');
+  }
   document.open();
-  document.write(wallsGame);
+  document.write(redGame);
   document.close();
 }
 start().catch(error=>{console.error(error);statusLabel.textContent='Не удалось загрузить игру.';progress.hidden=true;retry.hidden=false;});
