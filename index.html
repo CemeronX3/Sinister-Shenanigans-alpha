@@ -150,8 +150,19 @@ async function start(){
     const actual=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
     if(actual!=='ede7c85b079c2b5dadb97ba6ea0ff255111eb67ab98376940c2655e27ee8ae7a')throw new Error('Workshop checksum mismatch');
   }
+  const balancePatch=JSON.parse(await unpack([Uint8Array.from(atob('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'),c=>c.charCodeAt(0))]));
+  for(let n=balancePatch.length-1;n>=0;n--){
+    const [from,to,replacement]=balancePatch[n];
+    lines.splice(from,to-from,...replacement);
+  }
+  const balanceGame=lines.join('\n');
+  if(globalThis.crypto?.subtle){
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(balanceGame));
+    const actual=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+    if(actual!=='be2c62f666d9d553c2b982087009e97ac03c08fff1620a475a7bd09e939751e0')throw new Error('Workshop checksum mismatch');
+  }
   document.open();
-  document.write(workshopGame);
+  document.write(balanceGame);
   document.close();
 }
 start().catch(error=>{console.error(error);statusLabel.textContent='Не удалось загрузить игру.';progress.hidden=true;retry.hidden=false;});
