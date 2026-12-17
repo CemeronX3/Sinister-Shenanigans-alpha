@@ -117,8 +117,19 @@ async function start(){
     const actual=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
     if(actual!=='28d763bee3885f49ac6c2df3cd690e0f9b8ee6eda18c94e21f9503afa89e7a9c')throw new Error('Tennman fix checksum mismatch');
   }
+  const tennRangePatch=JSON.parse(await unpack([Uint8Array.from(atob('H4sIAAAAAAACA31TXW/aMBT9KykPadyYNAmUUoJXVeum7WEa6ibtoeIhJIZYJDZyDCQr/Pf5I6RpV8GDsW98zj333Ovn5yAIRj4063NvuaWJIIxaAlP6J87zR1KKmCbYqWAN0wqmNXjpwZ5lJYyWwsoYJ38ZFXGO0upTgPuje+fBq9wHb9+vwHVaTdJq2m/jTew7XRJKRB11mHaYC5IonrrlqSVP1q8lpp6k9StP3cTe8nAstpxaP2KReUVcOT40W0KdV5nwlAcAhTr25nOoPbjVHoylB5bVcr20VcMc08kZU47RieluLJlC39dMprYYKeQDKb5yVigQgBu2xxzNvCRbSQaklSasdGIg2cyxlMJjYGqbeYrhJ1+gjiQe0xU+J8pkgY2y0L9TygK/qdFoKwXeoNYoxheepoXDsX+VCqDEqWBaXambSpw+1vp4KjoMAk1921DnWFik2MSJQG97ZFlLxh2TGVNc1BZb6g3BZTNY6keWzoX+7MU52eHDwRwykqaYAgkXhG5x9Hrf5GrLMGeoUb/wqsBUfFbtT4SjY1DVUOm1NRN4S8JLAU6sx+bfiE0ynKxL1A5XYIYrwSR3lBPXQwC6JWoHUBCRKTJQ2ybXZjc16iLiup2STZolj/X7Q6fL0NhfubIBp4/Q9KB2ZRdOsajrHaFPLFnrQTscMiJmnG30WHAAXhqvWuCC43h9/LDoVk1rbAANvK3ViEMddZHRhrri2rHqI2XWf6ql5vbKFPmHg8kyRYF0SI/YzfDmBqp11IyYGvsv1YbjspREjhoT2xZ7hJBv2wXblthL2Z7a9sXMKzOC8xSqO/fmJX3bcjEhdAeaxzEejEfQrIb+iPMSK10zb01oKmkvFe6y2zFReaXgbI2fsBysyh3D2g0GUL2FIYje3FvgFaEz6aLz7kPBdvg3k+AwUOhbEKloTmgT1ZzhWVDovwMNwiZ6DjT4KFM4fgcy9SnR8/n8H1njiwQtBgAA'),c=>c.charCodeAt(0))]));
+  for(let n=tennRangePatch.length-1;n>=0;n--){
+    const [from,to,replacement]=tennRangePatch[n];
+    lines.splice(from,to-from,...replacement);
+  }
+  const tennRangeGame=lines.join('\n');
+  if(globalThis.crypto?.subtle){
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tennRangeGame));
+    const actual=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+    if(actual!=='b9fdaeb6555b44eaa5ae422ac8748b0b37b73fb2be49c4bdfdac13728baa2e26')throw new Error('Tennman range checksum mismatch');
+  }
   document.open();
-  document.write(fixedGame);
+  document.write(tennRangeGame);
   document.close();
 }
 start().catch(error=>{console.error(error);statusLabel.textContent='Не удалось загрузить игру.';progress.hidden=true;retry.hidden=false;});
