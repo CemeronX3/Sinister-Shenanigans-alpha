@@ -106,8 +106,19 @@ async function start(){
     const actual=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
     if(actual!=='e879dc6160bbaccacba5942f47753cdf56db27256b14f57ed408eacce81a478b')throw new Error('Tennman update checksum mismatch');
   }
+  const tennFix=JSON.parse(await unpack([Uint8Array.from(atob('H4sIAAAAAAACA51W/W7cRBB/FTcVsn3d29g++3IfXKIQXUqkJkS50AJRFK3Pe1er/jjZvuYu6UmlFUIIEEj8AQghhHiB0DY0NLRIPIH9Rszu2s5nhUQuXntmZ37729nd2dnZqTetBVRv1mtoZ3cX7ei6bhiItaCYk+DPJkFAI0VOf01/SH+G50eJf34HwrfpTzKSQXiZnmZPs8/T4/R1epIeS6A4Sv9K32SP4f0HqJ7B+zh7IqVv0t+zL8HyNbSfSekzbvEc1M+kf15KuiZlnwLKq+wpIL2Q1XY8mCjyARnB51xO0FxgBM0GEOyHQZxI292Njb3tte3ljb3e2ifdjoF1q3KvVzGa84aptefQVbvNre7dte49Ya9jw6o0rzfvrq52V7b3eivLd5jhOdx53KyXnKwa42SZPGjCfdLZxJNbSuw6dKlmVGL3gFY28YD0aUs7m4xV544LebTjUUSJ04qx+Kgom3jsJUvA0GjpKordYUC81iZOaBD0uLCozUqwBZ2BLRg5WESTcRRIhxM0Rc4EOVPk0aBVt7TKlamVGIbGZmJoYiZioA8iu5ODtNZJch/3w1ghKgAKMXYDJkYkGFKh8UFjmteMg3j3/ekoTBQ/HMeUhSgKQ38J94m/BM9HEJ3qBInO6aXOj1nnVFXRKNynESo5Nzjn5rnoh8C5ZI/iPvFo5wqbctJ8FYx8Fa4D2CcPaS7eg8//AqyZGmKtzgEHYaQIUCqFA4kG1HdprB7CTmPL5A6UGxQTz31IVTBL3GBM23mfcBtE4QENOmVonQRRzmU1ovSAPnrENpRwOK/PHchE0ZBy2aHqJKUTMBBDLHZAe5kD9ArnnhfuL2ol74JdDGrqXMOO2ZdjFNSYsgrDnOnHI6cLIZkqFDlJVRCpCtAKrpUAM+rF9Frj3GRWBt/kwbfyYwD8nXf9K7TJeviQxp2NsW9DfruhkHMBglmqyL5kYF8yOJsBjCDQbuU+nY52JYzFuKOO4lcddf6iyzk0gicQoMm8UxlVhE2b4CmopudVNpycwsouVNNbhVWuKmJXxMbUWPI0tUYem5x91McitaiHIL23dluhqnq2Xh1stXn0L+wubM3scRQnsDsmsOJTBDmjBFqSb1qWPRgM5NYKpiyCSL7JxF0EJxXVEDbUtkN8MqTFeoKv4w/RIQwRu2Hwvpu0ov5MLbhbmgbpDVqW3gbjoJ+AkeREZH+LOC5hksKzFMkzUYTybGrneXMGe6CAqnEonuXEstgkpludRru0qHMLnhKG2IdobodwjsrUDX0NZqFr+c1paRbnJy6BIeYpQtERrlticcU4QxbPIe4Ds4Ry5t7tCF40SBh8/tNN4cOsMXGcldALo14SjsDGpsTnsmJYFmrCdQ2zwQ1LfZsLhqNw0QkUcONj01DPpgNq1uYTHrie10umkOQYXlsotmg/Uaq6idhjNOC/cG+YgMdacW/UWodJS75zV6rJyHMDGrd25PQ3uNpP0lNeJLyGGx/KhJOrlcOJlL6Azr/hOWW67An0nWZfsYoB+rOvoThgNQOIUHvsrOyycuSEe/8p8RGeg3CUnrJ64v/UIayi+QWMHsO44J49zr4BRq/SI6nOqhMO+z3jCBZgDsyOJb2m5fqj7AvO+UgytHfk3Vl+RzUstjmgFXczHLIHbuBAnpDZgZL5sRu7OCE26EyVnYFgOUow295KP5mgBU1DlqWht9QwSIZUGCQynEENDQicVSQHYeQTTxaiKtInw9sGbJ8EZ7ANDTWRGB3p4L/e3fhwb3ltvYTSCniVncXdfwHpgk7tNgoAAA=='),c=>c.charCodeAt(0))]));
+  for(let n=tennFix.length-1;n>=0;n--){
+    const [from,to,replacement]=tennFix[n];
+    lines.splice(from,to-from,...replacement);
+  }
+  const fixedGame=lines.join('\n');
+  if(globalThis.crypto?.subtle){
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(fixedGame));
+    const actual=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+    if(actual!=='28d763bee3885f49ac6c2df3cd690e0f9b8ee6eda18c94e21f9503afa89e7a9c')throw new Error('Tennman fix checksum mismatch');
+  }
   document.open();
-  document.write(gameWithTennman);
+  document.write(fixedGame);
   document.close();
 }
 start().catch(error=>{console.error(error);statusLabel.textContent='Не удалось загрузить игру.';progress.hidden=true;retry.hidden=false;});
