@@ -183,7 +183,7 @@ async function start(){
     const actual=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
     if(actual!=='ce78f67cd5dd00768e5511fbf38bcbabb26e9dcab1561ccd7baf7d031d76012d')throw new Error('Workshop checksum mismatch');
   }
-  const archResponse=await fetch('./architects-v19.js');
+  const archResponse=await fetch('./architects-v20.js');
   if(!archResponse.ok)throw Error('Architects unavailable');
   const addition=await archResponse.text();
   let patched=redGame;
