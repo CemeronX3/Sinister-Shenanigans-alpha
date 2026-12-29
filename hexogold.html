@@ -227,9 +227,9 @@ function drawPrevious(g,x,y,s,face,walk,moving,inv,view){
 
 
 // Coordinates in hundredths of standing height. The origin is on the floor.
-// A full stride covers 84 local units. A short flight phase keeps the quicker stride compact.
+// A full stride covers 58 local units, with a 54% stance phase.
 const Hex = (() => {
-  const tau=Math.PI*2, stride=84, cadence=2.46, biomech=.425;
+  const tau=Math.PI*2, stride=58, biomech=.54;
   const mix=(a,b,t)=>a+(b-a)*t;
   const sat=x=>Math.max(0,Math.min(x,1));
   function smooth(x){x=sat(x);return x*x*(3-2*x)}
@@ -239,11 +239,11 @@ const Hex = (() => {
     lime='#c0f248',mint='#eaff9c',citrus='#e6ff76',jewel='#84d32c',leaf='#3c842c',gold='#ffd465';
   function foot(p){
     p-=Math.floor(p);
-    if(p<biomech)return {x:(biomech/2-p)*stride,lift:0,pitch:.27*smooth((p-biomech+.09)/.09)};
+    if(p<biomech)return {x:(biomech/2-p)*stride,lift:0,pitch:.27*smooth((p-.45)/.09)};
     const q=(p-biomech)/(1-biomech);
     // Match horizontal velocity to the ground on both sides of the heel strike.
     return {x:stride*(-biomech/2+smooth(q)-q*(1-biomech)),
-      lift:Math.sin(q*Math.PI)*(8.3+3.25*Math.cos(q*Math.PI)),
+      lift:Math.sin(q*Math.PI)*(6.8+2.8*Math.cos(q*Math.PI)),
       pitch:.27*Math.cos(q*Math.PI)+.17*Math.sin(q*tau)+.27*smooth((q-.86)/.14)};
   }
   // Fixed upper and lower link lengths, projected onto the viewing plane.
@@ -522,7 +522,7 @@ const Hex = (() => {
     });
     g.restore();return edge
   }
-  return {draw,stride,cadence}
+  return {draw,stride}
 })();
 // Same signature as the original sprite for direct use at game scale.
 function drawHexogold(g,x,y,s,face,walk,moving,inv,view){
@@ -1037,10 +1037,12 @@ const GoldTarget = (() => {
     }
     if(zoom>=0){g.setTransform(D,0,0,D,0,0);detailText()}
   }
+  // Room speed in sprite heights per second, independent of the original walk cycle.
+  const moveSpeed=1.968,walkCadence=1.94;
   function step(dt){
     clock+=dt;
     tickCombat(dt);
-    if(mode==='walk'){phase=(phase+Hex.cadence*dt)%1;return}
+    if(mode==='walk'){phase=(phase+1.26*dt)%1;return}
     if(mode!=='room')return;
     if(attack?.kind==='dash'){run=Math.max(0,run-12*dt);return}
     const held=(a,b)=>Number(keys.has(a)||keys.has(b));
@@ -1051,14 +1053,14 @@ const GoldTarget = (() => {
     const len=Math.hypot(dx,dy);
     let dist=0;
     if(len>0){
-      const travel=dt*sz*(Hex.stride/105)*Hex.cadence*(stick?Math.min(len,1):1);
+      const travel=dt*sz*moveSpeed*(stick?Math.min(len,1):1);
       const d=goal?Math.min(len,travel):travel;
       const [x,y]=limits(px+dx*d/len,py+dy*d/len);
       const vx=x-px,vy=y-py;
       dist=Math.hypot(vx,vy);
       if(dist>.0001){
         face=Math.abs(vx)+1e-5>=Math.abs(vy)?(vx>0?1:3):(vy>0?0:2);
-        phase=(phase+dist*105/(Hex.stride*sz))%1;
+        phase=(phase+dist*walkCadence/(sz*moveSpeed))%1;
         px=x;py=y
       }
       if(goal&&d>=len-.00001)goal=null
