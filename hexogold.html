@@ -1031,7 +1031,7 @@ const GoldTarget = (() => {
     if(!mech&&fuel<1e-7){fuel=0;delay=2;exhausted=true;attack=null}
   }
   function blaze(w,h){
-    if(!isFiring()||(mech&&armIndex!==2))return;
+    if(!isFiring()||(mech&&(armIndex!==2||attack.age<.085)))return;
     const t=clock;
     g.save();g.translate(w.tx,w.ty);g.rotate(Math.atan2(w.uy,w.ux));
     g.scale(h,h);
@@ -1507,8 +1507,15 @@ const GoldTarget = (() => {
     const ready=armIndex===2?smooth(t/.11):0,turn=(a,b,k)=>a+k*Math.atan2(Math.sin(b-a),Math.cos(b-a));
     const ax=side?12:0;
     // The muzzle is calculated in the same frame for rendering and collision.
-    const ca=turn(-.32,angle+.142,ready);
-    const mx=mix(13,51*Math.cos(angle)+25*Math.sin(angle),ready),my=mix(-92+lift,51*Math.sin(angle)-25*Math.cos(angle),ready);
+    // Aim in world space first. Mirroring the chassis must never invert the arm's height.
+    const down=smooth((dv-.18)/.82),up=smooth(-dv);
+    const reachX=du*(67+down*33-up*13);
+    const mx=mix(13,reachX*flip,ready);
+    const my=mix(-92+lift,-78-16*up+64*down+lift,ready);
+    const range=active&&mode==='room'?Math.max(104,Math.hypot(aim.x-x,aim.y-y+53*s)/s):220;
+    const ca=turn(-.32,Math.atan2(dv*range-my,du*flip*range-mx),ready);
+    const elbowX=mix(-52,mix(reachX*.43-51*up,-74+30*du,down)*flip,ready);
+    const elbowY=mix(-87+lift,-101+lift+down*66,ready);
     const edge={x:x+mx*s*flip,y:y+s*(my-53),tx:x+(mx+47*Math.cos(ca))*s*flip,ty:y+(my+47*Math.sin(ca)-53)*s,ux:Math.cos(ca)*flip,uy:Math.sin(ca)};
     if(!ctx)return edge;
     const a=ctx,ink='#100f20',black='#212034',grey='#555065',gold='#ffbd27',amber='#ba5613',light='#fff199',lime='#baff45',white='#fffcd6';
@@ -1533,11 +1540,13 @@ const GoldTarget = (() => {
       p('M-17 4L0 10L19 1L16 10L0 15L-17 9Z',amber,null);
       p('M-10 -3H11L6 3H-5Z',ink,null);beam(-5,-1,6,-1,2,lime)
     }
-    function gun(){
-      const X=mix(-52,13*Math.cos(angle)+54*Math.sin(angle),ready),Y=mix(-87+lift,13*Math.sin(angle)-54*Math.cos(angle),ready);
+    function mount(){
+      const X=elbowX,Y=elbowY;
       piston(-26,-35,X,Y,16);piston(X,Y,mx,my,14);
       at((-26+X)/2,(-35+Y)/2,-.43,()=>{p('M-10 -12H10V12H-10Z',amber);for(let i=-6;i<=6;i+=6)beam(-8,i,8,i,3,gold)},.84,.87);
       at(X,Y,0,()=>{nut(0,0,13);nut(0,0,7,'#ff6521')});
+    }
+    function gun(){
       at(mx,my,ca,()=>{
         p('M-11 -9L-5 -14H23L33 -8V8L23 14H-5L-11 9Z',gold);
         p('M-8 -9L-4 -12H23L27 -8H-5Z',light,null);
@@ -1651,12 +1660,15 @@ const GoldTarget = (() => {
       a.restore()
     }
     a.fillStyle='#07081583';a.beginPath();a.ellipse(0,53,49,6,0,0,tau);a.fill();
-    gun();
+    mount();
+    if(!ready)gun();
     leg(-1);leg(1);
     if((side||back)&&!(active&&armIndex===0))hand(false);
     at(0,lift,0,body);
     if((!side&&!back)||(active&&armIndex===0))hand(false);
     hand(true);
+    if(ready&&down>.5){a.save();a.globalAlpha*=smooth((down-.5)*4)*ready;piston(elbowX,elbowY,mx,my,14);nut(elbowX,elbowY,12);a.restore()}
+    if(ready)gun();
     a.restore();return edge
   }
 
