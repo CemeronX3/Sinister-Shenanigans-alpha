@@ -555,12 +555,12 @@ const Hex = (() => {
         if(action?.active){
           const dx=action.ux*mirror,dy=action.uy;
           turn=Math.atan2(dx*flip,-dy)-tilt*flip;
-          const x=dx*22-torsoX+(!side?orient*7:0),y=dy*22+2-torsoY;
+          const x=dx*(side?22:rear?2:14)-torsoX+(!side?orient*(rear?23:14):0),y=dy*(rear?29:22)+2-torsoY;
           hx=(x*ct+y*st)*flip;
           hy=-58-x*st+y*ct
         }else{
-          turn=side?1.14:.79;
-          hx=side?19-armPhase*2:22;hy=-52+motion*1.15
+          turn=side?1.14:.60+.028*motion;
+          hx=side?19-armPhase*2:30+.7*armPhase;hy=(side?-52:-56)+motion*1.15
         }
       }else if(armed&&action){
         turn=mix(turn,side?1.21+action.uy*.62:rear?.12:1.97,wind);
@@ -581,7 +581,14 @@ const Hex = (() => {
         if(len>36.3){hx=sx+dx*36.3/len;hy=sy+dy*36.3/len}
       }
       let ex,ey;
-      if(armed||side){
+      if(armed&&flame&&!side){
+        // Project the forearm toward the viewer without folding the elbow through the coat.
+        ex=17.4+.6*motion;ey=sy+17.6;
+        if(action?.active){
+          ex=rear?21+Math.max(0,hx-18)*.32:19+(hx-14)*.35;
+          ey=rear?sy+4:sy+16
+        }
+      }else if(armed||side){
         [ex,ey]=joint(sx,sy,hx,hy,18.55,17.95,-1);
         if(armed&&!side&&!rear&&cut>0){
           // During the front thrust the elbow opens away from the jacket.
