@@ -1029,7 +1029,8 @@ function weapon(x,y,size,view,level,t,weight,phase,cmd){
   const dx=(cmd.x-ox)/size,dy=(cmd.y-oy)/size;
   const tx=c*dx+s*dy,ty=c*dy-s*dx;
   const rest=armPose(1,m);
-  const sx=rest.shoulder.x/h,sy=rest.shoulder.y/h;
+  const baseShoulder=rest.shoulder;
+  let sx=baseShoulder.x/h,sy=baseShoulder.y/h;
   const out=side?facing:rest.d;
   const a0=Math.atan2(ty-sy,tx-sx),ux=Math.cos(a0),uy=Math.sin(a0);
   // A nearby target should not make the wrist overtake it and flip the tip.
@@ -1050,40 +1051,60 @@ function weapon(x,y,size,view,level,t,weight,phase,cmd){
     x2=x1+.17*Math.cos(a);y2=y1+.17*Math.sin(a);
     dist=.255
   }else{
-    // Carry the original overarm throw on the animated shoulder, in
-    // fractions of body height. Keep the stance independent of aim.
+    // In profile the throwing elbow sits behind the helmet. From the
+    // front/back it stays outside the throwing shoulder, even when tracking
+    // a target on the other side. Never put the grip on the centre line.
     const {blend,turn=blend,pull=0,lead=0,release=0,jab=0}=cmd;
-    const along=-.19*pull+.15*lead+.32*release+.348*jab;
-    const lift=.095*pull+.055*lead-.10*release;
-    let wx=ux*along,wy=uy*along-lift;
-    // Foreshortening: keep the shaft beside the helmet for steep aims.
-    // This fades out at the end of the drive and for the low quick stab.
-    const carry=Math.max(0,blend-jab-release);
-    const steep=ease((Math.abs(uy)-.28)/.65);
-    const high=ease((-uy-.1)/.5),down=ease((uy-.11)/.49);
-    const behind=high*ease((-ux*out-.14)/.41);
-    // On a diagonal, let the leading part of the spear clear the far
-    // edge of the visor. For low targets draw the elbow out to the side.
-    const sideReach=(side?.174:.065)*steep;
-    const arc=behind*(side?.18:.134);
-    wx+=out*(sideReach*(1-behind)-arc)*carry;
-    wx+=out*down*(.033*carry+Math.max(0,ux*out)*.19*pull);
-    wy+=behind*.039*carry;
-    // In close quarters, stop the hand before it passes the cursor.
-    const sc=Math.min(1,Math.min(.36,gap*.72)/Math.max(.00001,Math.hypot(wx,wy)));
-    wx*=sc;wy*=sc;
-    x2=mix(rest.p.x/h,sx,blend)+wx;
-    y2=mix(rest.p.y/h,sy,blend)+wy;
-    const drive=Math.max(0,lead-release);
-    const drop=.12*Math.max(0,blend-jab-release)+.035*drive;
-    x1=mix(rest.p.elbowX/h,sx,blend)+wx*.5+ux*.12*drive;
-    y1=mix(rest.p.elbowY/h,sy,blend)+wy*.5+drop;
+    const outside=side?-facing:out;
+    const push=clamp(jab+release,0,1);
+    const carry=Math.max(0,blend-push);
+    const guard=push<1?clamp(carry/(1-push),0,1):0;
+    const draw=carry>1e-6?clamp(((pull-release)/carry-.45)/.55,0,1):0;
+    const drive=carry>1e-6?clamp((lead-release)/carry,0,1):0;
+    const forward=-outside*ux;
+    // Elevate the shoulder before carrying the shaft across the helmet.
+    const lift=ease((forward+.22)/.97);
+    const lowPitch=(side?.23:.22)+(side?.18:.27)*draw+.52*drive+.11*uy;
+    const lowTilt=side?.371+.11*draw+.086*forward:
+      -.29+forward*(.12+.08*draw);
+    const upperPitch=mix(lowPitch,(side?.763:.684)-.10*draw+.48*drive+.12*uy,lift);
+    const handTilt=mix(lowTilt,(side?-.215:-.391)+.34*draw-.05*drive,lift);
+    const lowerPitch=Math.PI/2-handTilt+.1*drive;
+    const roll=lift*carry;
+    const helmet=level>=2?.039:0;
+    sx+=outside*(side?.06+helmet+.012*draw:.005)*roll;
+    sy-=(side?.086:.080)*roll;
+    rest.shoulder={x:sx*h,y:sy*h};
+    rest.baseShoulder=baseShoulder;
+
+    // Work in joint angles, not a midpoint between hand and shoulder.
+    // Blending positions used to collapse both links onto the neck.
+    const rx=(rest.p.elbowX-baseShoulder.x)/h,ry=(rest.p.elbowY-baseShoulder.y)/h;
+    const lx=(rest.p.x-baseShoulder.x)/h-rx,ly=(rest.p.y-baseShoulder.y)/h-ry;
+    const base=Math.atan2(-ry,rx*outside);
+    const shortest=q=>Math.atan2(Math.sin(q),Math.cos(q));
+    const restBend=shortest(Math.atan2(-ly,lx*outside)-base);
+    const upper=mix(Math.hypot(rx,ry),.189,blend);
+    const lower=mix(Math.hypot(lx,ly),.172,blend);
+    const offset=b=>Math.atan2(lower*Math.sin(b),upper+lower*Math.cos(b));
+    const fold=(side?1.12:.78)*4*guard*(1-guard);
+    const bend=mix(restBend,lowerPitch-upperPitch,guard)+fold;
+    const start=mix(base,upperPitch,guard)+offset(bend);
+    const finish=Math.atan2(-uy,ux*outside);
+    const link=mix(bend,.535,push);
+    const u=start+shortest(finish-start)*push-offset(link);
+    const v=u+link;
+    const ax=outside*Math.cos(u)*upper,ay=-Math.sin(u)*upper;
+    const wx=ax+outside*Math.cos(v)*lower,wy=ay-Math.sin(v)*lower;
+    // Foreshorten a thrust at point blank range instead of letting the
+    // wrist cross the target and turn the spear through 180 degrees.
+    const along=wx*ux+wy*uy;
+    const shrink=along>gap*.78?mix(1,gap*.78/along,push):1;
+    x1=sx+ax*shrink;y1=sy+ay*shrink;
+    x2=sx+wx*shrink;y2=sy+wy*shrink;
     const to=Math.atan2(ty-y2,tx-x2);
-    const delta=to-rest.a;
-    a=rest.a+Math.atan2(Math.sin(delta),Math.cos(delta))*turn;
-    // Use a rearward grip while the shaft lies across the shoulder.
-    // The slide finishes before release, so the free spear starts at the hand.
-    grip=.164*rest.length*carry;
+    a=rest.a+shortest(to-rest.a)*turn;
+    grip=.154*rest.length*carry;
     dist=(rest.length*.67+grip)/h
   }
   const fx=rest.gun?x1:x2,fy=rest.gun?y1:y2;
@@ -1109,6 +1130,12 @@ function projectile(g,x,y,a,len,level,size){
 function arm(sign,m){
   const {h,dir,side,level}=m;
   const {p,shoulder,a,length,gun,d,armed}=sign===1&&m.weapon?m.weapon:armPose(sign,m);
+  if(armed&&m.weapon?.baseShoulder&&m.weapon.active){
+    const joint=m.weapon.baseShoulder;
+    ctx.save();ctx.lineCap='butt';
+    line(joint.x,joint.y,shoulder.x,shoulder.y,.09*h,'#15151e');
+    ctx.restore()
+  }
   // Bridge the rotating sleeve and collar at the shoulders.
   if(!side){
     ctx.save();ctx.lineCap='butt';
