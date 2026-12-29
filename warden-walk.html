@@ -891,12 +891,15 @@ function foot(p,level){
 function poseLeg(sign,m){
   const {side,front,facing,level,phase,weight,hipX,hipY}=m;
   const f=foot(phase+(sign>0?0:.5),level),near=sign===facing;
-  const d=sign*front,travel=f.x*weight,lift=f.lift*weight;
+  // Keep the profile's contact times but project the stride along the floor
+  // in the other two views. The swing foot clears the floor, not the shin.
+  const d=sign*front,travel=f.x*weight,lift=f.lift*weight*(side?1:.32);
   const rot=side?f.pitch*weight:0,depth=side?0:-travel*front;
   const hip=side?sign*.016:d*.065;
   const hipx=hipX+hip,hipy=hipY;
-  const sx=side?(travel+sign*facing*(.029-.019*weight))*facing:d*(.065+.007*weight)+hipX*.09;
-  const sy=floor-lift-depth*.059;
+  const sx=side?(travel+sign*facing*(.029-.019*weight))*facing:d*(.065-depth*.009);
+  const ground=floor-depth*.126;
+  const sy=ground-lift;
   const pivot=rot>=0?.071:-.049;
   const shoeX=sx+pivot*(1-Math.cos(rot))*facing;
   const shoeY=sy-pivot*Math.sin(rot);
@@ -904,8 +907,8 @@ function poseLeg(sign,m){
   const ankleY=shoeY-.041*Math.cos(rot);
   const length=.179+.0067*weight;
   const [kx,ky]=side?joint(hipx,hipy,ankleX,ankleY,length+.002,length-.002,facing):
-    [mix(hipx,ankleX,.5)+d*(.002+lift*.058),mix(hipy,ankleY,.506)-lift*.28];
-  return {hipx,hipy,kx,ky,ankleX,ankleY,shoeX,shoeY,rot,depth,lift,near,sign,d}
+    [mix(hipx,ankleX,.5)+d*(.002+lift*.032),mix(hipy,ankleY,.506)-lift*.24+depth*.033];
+  return {hipx,hipy,kx,ky,ankleX,ankleY,shoeX,shoeY,rot,depth,lift,near,sign,d,ground,roll:f.pitch*weight}
 }
 function leg(l,m){
   const {side,facing,level,front}=m;
@@ -947,7 +950,10 @@ function leg(l,m){
   ctx.restore();
   const direction=side?facing:d;
   ctx.translate(shoeX,shoeY);ctx.scale(direction,1);ctx.rotate(rot);
-  if(!side)ctx.scale(1-depth*.201,1-depth*.235+lift*1.2);
+  // Heel contact reveals the sole from the front. At toe-off the heel
+  // rises towards a rear camera and the toe points away from it.
+  const soleView=side?0:clamp(front*l.roll,0,.39);
+  if(!side&&m.weight>0)ctx.scale(1-depth*.32,1-depth*.34+soleView*.41);
   const shoe=orange?(dark?'#181823':'#292934'):dark?'#9395a8':'#d5d6e1';
   ctx.beginPath();
   ctx.moveTo(-.049,0);ctx.lineTo(-.049,-.058);ctx.lineTo(.038,-.058);
@@ -957,7 +963,14 @@ function leg(l,m){
     ctx.save();ctx.globalAlpha*=Math.min(.185,depth*1.1);ctx.fillStyle=ink;ctx.fill();ctx.restore()
   }
   ctx.fillStyle=orange?'#15151d':dark?'#6c6f87':'#989aa9';
-  ctx.fillRect(-.048,-.011,side?.118:.105,.01);
+  const edge=soleView*.043;
+  ctx.fillRect(-.048,-.011-edge,side?.118:.105,.01+edge);
+  if(soleView>.022){
+    ctx.save();ctx.globalAlpha*=Math.min(1,soleView*4);
+    ctx.fillStyle=orange?'#343646':'#c7cad8';
+    ctx.fillRect(-.035,-.007-edge*.6,.079,.003);
+    ctx.restore()
+  }
   ctx.restore()
 }
 function arm(sign,m){
@@ -966,7 +979,7 @@ function arm(sign,m){
   const d=side?facing:sign*front;
   const force=sign*drive;
   const sx=side?d*((armed?.02:-.02)-force*.014):d*.135;
-  const sy=-.724+(side?.002:.009)*force;
+  const sy=-.724+(side?.002:.0025)*force;
   let x,y,ex,ey;
   if(side){
     // The loaded hand absorbs the vertical motion, while the free arm balances the stride.
@@ -977,15 +990,17 @@ function arm(sign,m){
       -.37-.036*Math.abs(force)-.003*breath;
     [ex,ey]=joint(sx,sy,x,y,.189,.172,-d)
   }else{
-    const forward=-force;
-    x=d*((gun?.198:armed?.205:.183)+.007*shift*sign+.003*breath+.006*forward);
-    y=(gun?-.398:armed?-.392:-.365)-.004*breath-(armed?.011:.03)*forward
-      -(armed?.005:.016)*Math.abs(force)+.005*shift*sign;
-    ex=d*(.17+.009*shift*sign+.01*Math.abs(force));ey=mix(sy,y,.542)+.012*forward
+    // Compact pendulum swing. The wrist stays beside the thigh; the elbow
+    // bends slightly on the forward reach instead of lifting the shoulder.
+    const forward=-sign*Math.cos(beat-.18)*weight, bend=forward*forward;
+    x=d*((gun?.198:armed?.205:.183)+.003*breath+.002*forward);
+    y=(gun?-.398:armed?-.392:-.365)-.004*breath
+      -(armed?.0035:.010)*forward-(armed?.002:.008)*bend;
+    ex=d*(.17+.003*bend);ey=mix(sy,y,.542)+.004*forward
   }
   const p={x:x*h,y:y*h,elbowX:ex*h,elbowY:ey*h};
   const shoulder={x:sx*h,y:sy*h};
-  const tilt=(side?.287:.229)+.01*breath-.01*weight+Math.cos(beat-.39)*weight*(side?.075:.035);
+  const tilt=(side?.287:.229)+.01*breath-.01*weight+Math.cos(beat-.39)*weight*(side?.075:.009);
   const a=gun?Math.atan2(y-ey,x-ex):armed?-Math.PI/2+d*tilt:null;
   const length=armed&&!gun?h*(level>=2?.73:.69):0;
   // Bridge the rotating sleeve and collar at the shoulders.
@@ -1009,14 +1024,22 @@ function current(g,h,dir,level,t,weight,phase){
   const side=dir===1||dir===2,front=dir===3?1:-1,facing=dir===1?-1:1;
   const beat=(phase-.016)*TAU,drive=Math.cos(beat)*weight,shift=Math.sin(beat)*weight;
   const breath=Math.sin(t*2.49)*(1-.86*weight);
-  const hipX=side?0:front*shift*.017;
-  const bounce=weight*(.002+.013*Math.cos(beat*2-.4)+.002*Math.sin(beat*4-.3));
+  const hipX=side?0:front*shift*.004;
+  const bounce=weight*(side?(.002+.013*Math.cos(beat*2-.4)+.002*Math.sin(beat*4-.3)):
+      (.0008+.0043*Math.cos(beat*2-.36)));
   const hipY=-.351+bounce;
-  const lean=side?facing*(.055*weight+.009*Math.sin(beat*2-.24)*weight):-.031*shift*front;
+  const lean=side?facing*(.055*weight+.009*Math.sin(beat*2-.24)*weight):-.005*shift*front;
   const m={dir,level,side,front,facing,drive,shift,beat,breath,h,phase,weight,hipX,hipY};
   const a=poseLeg(1,m),b=poseLeg(-1,m);
   const first=side?!a.near:a.depth>b.depth;
   g.save();g.scale(h,h);
+  if(!side&&weight>0){
+    for(const foot of [a,b]){
+      g.save();g.globalAlpha*=weight*clamp(1-foot.lift*30,.1,1);
+      ellipse(foot.shoeX,foot.ground+.002,.066,.011,'#04061385');
+      g.restore()
+    }
+  }
   leg(first?a:b,m);leg(first?b:a,m);
   g.restore();
   g.save();
@@ -1025,11 +1048,11 @@ function current(g,h,dir,level,t,weight,phase){
   g.fillStyle='#13141c';g.fillRect(-.05*h,-.786*h,.1*h,.055*h);
   arm(-near,m);
   if(dir===3)arm(near,m);
-  chest(h,level,dir,Math.sin(beat-.64)*weight*.091*front+.009*breath);
+  chest(h,level,dir,Math.sin(beat-.64)*weight*(side?.091:.022)*front+.009*breath);
   if(dir!==3)arm(near,m);
   // Counter-rotate around the neck so the eyes stay steady through contact.
   g.translate(0,-.762*h);
-  g.rotate(-.7*lean+(side?facing*.012*Math.sin(2*beat-.69)*weight:.008*drive)+.005*breath);
+  g.rotate(-.7*lean+(side?facing*.012*Math.sin(2*beat-.69)*weight:.001*drive)+.005*breath);
   g.translate(0,.762*h);drawWardenHead(h,level,dir);
   g.restore()
 }
