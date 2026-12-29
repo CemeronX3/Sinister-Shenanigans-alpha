@@ -629,26 +629,51 @@ function drawArmPlate(ax,ay,bx,by,h,plate){
   ctx.restore();
 }
 
+// Keep a continuous seam from the collar to the wrist, including the
+// inside of the elbow. The upper sleeve overlaps the jacket at its pivot.
+function drawSleeve(h,dir,root,p){
+  const side=dir===1||dir===2;
+  const x0=side?root.x:Math.sign(root.x)*.118*h;
+  const y0=side?root.y:-.704*h;
+  ctx.save();
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x0,y0);
+  if(!side)ctx.lineTo(root.x,root.y);
+  const fx=p.x-p.elbowX,fy=p.y-p.elbowY;
+  const clip=Math.min(.44,.045*h/Math.max(.01,Math.hypot(fx,fy)));
+  ctx.lineTo(p.elbowX,p.elbowY);ctx.lineTo(p.x-clip*fx,p.y-clip*fy);
+  ctx.strokeStyle='#0b0e19';ctx.lineWidth=.092*h;ctx.stroke();
+  ctx.strokeStyle='#1b1c28';ctx.lineWidth=.080*h;ctx.stroke();
+  const x=p.elbowX-root.x,y=p.elbowY-root.y;
+  ctx.translate(root.x,root.y);ctx.rotate(Math.atan2(y,x));
+  const sign=(x<0?1:-1)*(side?-1:1);
+  ctx.lineWidth=.006*h;ctx.strokeStyle='#414251';
+  ctx.beginPath();ctx.moveTo(.01*h,sign*.029*h);ctx.lineTo(.103*h,sign*.029*h);ctx.stroke();
+  ctx.restore()
+}
 function drawWardenArm(level,dir,pose,spearAngle,spearLength,open,shoulderOverride,showHand=true){
   const h=PLAYER_HEIGHT[level];
   const shoulder=shoulderOverride??spearShoulder(level,dir);
   const rear=dir===3;
-  ctx.save();
-  ctx.lineCap='butt';
-  ctx.lineJoin='bevel';
-  ctx.beginPath();
-  ctx.moveTo(shoulder.x,shoulder.y);
-  ctx.lineTo(pose.elbowX,pose.elbowY);
-  ctx.lineTo(pose.x,pose.y);
-  const sleeveWidth=h*.09;
-  ctx.lineWidth=sleeveWidth;
-  ctx.strokeStyle='#0d0e16';
-  ctx.stroke();
-  ctx.lineWidth=sleeveWidth-h*.006;
-  ctx.strokeStyle='#15151e';
-  ctx.stroke();
-  ctx.restore();
-
+  if(pose.aiming){
+    drawSleeve(h,dir,shoulder,pose)
+  }else{
+    ctx.save();
+    ctx.lineCap='butt';
+    ctx.lineJoin='bevel';
+    ctx.beginPath();
+    ctx.moveTo(shoulder.x,shoulder.y);
+    ctx.lineTo(pose.elbowX,pose.elbowY);
+    ctx.lineTo(pose.x,pose.y);
+    const sleeveWidth=h*.09;
+    ctx.lineWidth=sleeveWidth;
+    ctx.strokeStyle='#0d0e16';
+    ctx.stroke();
+    ctx.lineWidth=sleeveWidth-h*.006;
+    ctx.strokeStyle='#15151e';
+    ctx.stroke();
+    ctx.restore();
+  }
   if(level>=2){
     const color=rear?'#35353d':level===4?'#ce1721':level===3?'#d94b12':'#d1d0d8';
     drawArmPlate(shoulder.x,shoulder.y,pose.elbowX,pose.elbowY,h,{length:.112,width:.105,color});
@@ -1030,12 +1055,12 @@ function weapon(x,y,size,view,level,t,weight,phase,cmd){
   const tx=c*dx+s*dy,ty=c*dy-s*dx;
   const rest=armPose(1,m);
   const baseShoulder=rest.shoulder;
-  let sx=baseShoulder.x/h,sy=baseShoulder.y/h;
+  const sx=baseShoulder.x/h,sy=baseShoulder.y/h;
   const out=side?facing:rest.d;
   const a0=Math.atan2(ty-sy,tx-sx),ux=Math.cos(a0),uy=Math.sin(a0);
   // A nearby target should not make the wrist overtake it and flip the tip.
   const gap=Math.hypot(ty-sy,tx-sx);
-  let x1,y1,x2,y2,a,dist,grip=0;
+  let x1,y1,x2,y2,a,dist,grip=0,load=0;
   // Keep the grip clear of the visor on steep shots. The spear points
   // from the actual hand to the target, even if it crosses the body.
   const up=ease((-uy-.21)/.6);
@@ -1062,20 +1087,21 @@ function weapon(x,y,size,view,level,t,weight,phase,cmd){
     const draw=carry>1e-6?clamp(((pull-release)/carry-.45)/.55,0,1):0;
     const drive=carry>1e-6?clamp((lead-release)/carry,0,1):0;
     const forward=-outside*ux;
-    // Elevate the shoulder before carrying the shaft across the helmet.
-    const lift=ease((forward+.22)/.97);
-    const lowPitch=(side?.23:.22)+(side?.18:.27)*draw+.52*drive+.11*uy;
-    const lowTilt=side?.371+.11*draw+.086*forward:
+    // The root is the same joint used for walking. Only the upper arm
+    // and forearm rotate. The elbow stays clear of the torso in profile.
+    const lift=ease((forward+.30)/1.04);
+    load=lift*carry;
+    const lowPitch=(side?.22:.21)+(side?.145:.24)*draw+.09*uy;
+    const lowTilt=side?.41+.09*draw+.082*forward:
       -.29+forward*(.12+.08*draw);
-    const upperPitch=mix(lowPitch,(side?.763:.684)-.10*draw+.48*drive+.12*uy,lift);
-    const handTilt=mix(lowTilt,(side?-.215:-.391)+.34*draw-.05*drive,lift);
-    const lowerPitch=Math.PI/2-handTilt+.1*drive;
-    const roll=lift*carry;
-    const helmet=level>=2?.039:0;
-    sx+=outside*(side?.06+helmet+.012*draw:.005)*roll;
-    sy-=(side?.086:.080)*roll;
-    rest.shoulder={x:sx*h,y:sy*h};
-    rest.baseShoulder=baseShoulder;
+    // Bring the hand forward along the throw arc for near or low targets.
+    const dip=ease((uy+.29)/.30);
+    const guardPitch=(side?.786:1.022)-.024*draw+.055*uy+(side?.100:.085)*dip;
+    const guardTilt=(side?.24:-.262)+.14*draw-(side?.174:.105)*dip;
+    // Lower the grip to chest height to track targets below the feet.
+    const down=ease((uy-.10)/.31)*lift;
+    const upperPitch=mix(mix(lowPitch,guardPitch,lift),-.74+.14*draw,down)+.51*drive;
+    const lowerPitch=Math.PI/2-mix(mix(lowTilt,guardTilt,lift),-.16+.21*draw,down)+.23*drive;
 
     // Work in joint angles, not a midpoint between hand and shoulder.
     // Blending positions used to collapse both links onto the neck.
@@ -1112,9 +1138,9 @@ function weapon(x,y,size,view,level,t,weight,phase,cmd){
   const angle=a+lean;
   return {
     ...rest, a, length:cmd.empty?0:rest.length,
-    p:{x:x2*h,y:y2*h,elbowX:x1*h,elbowY:y1*h,grip},
+    p:{x:x2*h,y:y2*h,elbowX:x1*h,elbowY:y1*h,grip,aiming:!rest.gun&&cmd.blend>.001},
     active:rest.gun||cmd.blend>.001,
-    overarm:!rest.gun&&cmd.blend>.001,
+    overarm:!rest.gun&&cmd.blend>.001,load,
     x:ax,y:ay,angle,
     tipX:ax+Math.cos(angle)*dist*size,tipY:ay+Math.sin(angle)*dist*size,
     span:rest.length/h*size
@@ -1130,17 +1156,27 @@ function projectile(g,x,y,a,len,level,size){
 function arm(sign,m){
   const {h,dir,side,level}=m;
   const {p,shoulder,a,length,gun,d,armed}=sign===1&&m.weapon?m.weapon:armPose(sign,m);
-  if(armed&&m.weapon?.baseShoulder&&m.weapon.active){
-    const joint=m.weapon.baseShoulder;
-    ctx.save();ctx.lineCap='butt';
-    line(joint.x,joint.y,shoulder.x,shoulder.y,.09*h,'#15151e');
+  // Join the free sleeve to the jacket at the collar in a throwing stance.
+  if(!side&&m.weapon?.overarm&&!armed){
+    ctx.save();
+    ctx.translate(shoulder.x,shoulder.y);
+    ctx.scale(h*d,h);
+    ctx.fillStyle='#15151e';ctx.strokeStyle='#0d0e16';ctx.lineWidth=.005;
+    ctx.beginPath();ctx.moveTo(-.061,-.022);ctx.lineTo(-.016,-.022);
+    ctx.quadraticCurveTo(.043,-.018,.044,.002);
+    ctx.lineTo(.042,.025);ctx.lineTo(-.058,.046);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-.061,-.022);ctx.lineTo(-.016,-.022);
+    ctx.quadraticCurveTo(.043,-.018,.044,.002);ctx.stroke();
     ctx.restore()
-  }
-  // Bridge the rotating sleeve and collar at the shoulders.
-  if(!side){
+  }else if(!side&&!p.aiming){
     ctx.save();ctx.lineCap='butt';
     line(d*h*.089,-.709*h,shoulder.x,shoulder.y,.05*h,'#15151e');
     ctx.restore()
+  }
+  if(p.aiming&&length){
+    drawWardenArm(level,dir,p,a,0,false,shoulder,false);
+    m.grip={x:p.x,y:p.y,a,length,slide:p.grip};
+    return
   }
   drawWardenArm(level,dir,p,a,length,!armed||(!gun&&!length),shoulder);
   if(length){
@@ -1152,6 +1188,17 @@ function arm(sign,m){
     ctx.restore()
   }
   if(gun)launcher({...p,a},h)
+}
+function drawGrip(g,h,level,grip){
+  const {x,y,a,length,slide}=grip;
+  g.save();g.translate(x,y);g.rotate(a);
+  g.fillStyle='#a09faa';g.fillRect(-h*.044,-h*.023,h*.088,h*.073);
+  drawSpear(slide,0,0,length,level);
+  g.scale(h,h);
+  g.fillStyle='#656775';g.fillRect(-.039,-.011,.078,.043);
+  g.fillStyle='#d4d3dc';
+  for(let i=0;i<4;i++)g.fillRect(-.038+i*.0195,-.009,.017,.039);
+  g.restore()
 }
 function gait(h,dir,level,t,weight,phase){
   const side=dir===1||dir===2,front=dir===3?1:-1,facing=dir===1?-1:1;
@@ -1194,9 +1241,12 @@ function current(g,h,dir,level,t,weight,phase,weapon){
   // Counter-rotate around the neck so the eyes stay steady through contact.
   g.translate(0,-.762*h);
   g.rotate(-.7*lean+(side?facing*.012*Math.sin(2*beat-.69)*weight:.001*drive)+.005*breath);
-  g.translate(0,.762*h);drawWardenHead(h,level,dir);
+  g.translate(0,.762*h);
+  if(weapon?.load)g.translate(side?facing*(level>=2?.052:.043)*h*weapon.load:0,(side?.013:.009)*h*weapon.load);
+  drawWardenHead(h,level,dir);
   g.restore();
   if(raised&&!weapon.overarm)arm(1,m);
+  if(m.grip)drawGrip(g,h,level,m.grip);
   g.restore()
 }
 function draw(g,x,y,size,view,level,t,weight,phase,old=false,weapon=null){
