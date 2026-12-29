@@ -1007,7 +1007,11 @@ const GoldTarget = (() => {
     const a=attack;
     if(!mech){fuel=Math.max(0,fuel-drain*dt);delay=.6}
     a.age+=dt;a.pulse-=dt;a.orb-=dt;
-    if(mech&&mode==='room')heavyHits();
+    if(mech&&armIndex!==2){
+      if(mode==='room')heavyHits();
+      if(a.age>=a.stopAt)attack=null;
+      return
+    }
     if(mode==='room'&&(a.pulse<=0||a.orb<=0)){
       const w=combatant(null),range=sz*(mech?3.26:2.05);
       if(a.pulse<=0){
@@ -1027,7 +1031,7 @@ const GoldTarget = (() => {
     if(!mech&&fuel<1e-7){fuel=0;delay=2;exhausted=true;attack=null}
   }
   function blaze(w,h){
-    if(!isFiring())return;
+    if(!isFiring()||(mech&&armIndex!==2))return;
     const t=clock;
     g.save();g.translate(w.tx,w.ty);g.rotate(Math.atan2(w.uy,w.ux));
     g.scale(h,h);
@@ -1123,9 +1127,9 @@ const GoldTarget = (() => {
   $('lv1').onclick=()=>equip(1,false);
   $('lv2').onclick=()=>equip(2,true);
   $('lv3').onclick=()=>equip(3,false,true);
-  $('fire').onclick=()=>equip(3,false,true);
-  $('green').onclick=()=>equip(level,false);
-  $('gold').onclick=()=>equip(level,true);
+  $('fire').onclick=()=>mech?selectArm(2):equip(3,false,true);
+  $('green').onclick=()=>mech?selectArm(0):equip(level,false);
+  $('gold').onclick=()=>mech?selectArm(1):equip(level,true);
   function slash(){
     const [ux,uy]=direction(),dir=attackView(ux,uy);
     const sign=dir===3?-1:1;
@@ -1198,6 +1202,7 @@ const GoldTarget = (() => {
     return horizontal?(ux>0?1:3):(uy>0?0:2)
   }
   function startAttack(id){
+    if(mech&&attack?.stopAt&&trigger===null&&!paused){trigger=id;delete attack.stopAt;return}
     if(paused||old||attack||trigger!==null||(mode!=='room'&&zoom<0))return;
     if(flame||mech){
       if(!mech&&(exhausted||fuel<=0))return;
@@ -1220,7 +1225,13 @@ const GoldTarget = (() => {
   function releaseAttack(id,cancel=false){
     if(trigger!==id)return;
     trigger=null;
-    if(isFiring()){attack=null;return}
+    if(isFiring()){
+      if(mech&&armIndex!==2&&!cancel&&!paused){
+        const period=armIndex===0?.42:.84;
+        attack.stopAt=(Math.floor(attack.age/period)+1)*period-1e-7
+      }else attack=null;
+      return
+    }
     if(attack?.kind==='wind'){
       if(cancel||paused)attack=null;
       else launch(attack.age+1e-9>=chargeTime)
@@ -1347,7 +1358,7 @@ const GoldTarget = (() => {
     const {x,y}=aim,r=clamp(sz*.128,10,15);
     const held=attack?.kind==='wind';
     const hit=targets.some(q=>Math.hypot(q.x-x,q.y-y)<=q.r);
-    const c=flame?'#ffad56':golden?'#ffda77':held?'#faffac':hit?'#ffe7a6':'#d7ff86';
+    const c=mech?['#caff69','#ffda77','#ffad56'][armIndex]:flame?'#ffad56':golden?'#ffda77':held?'#faffac':hit?'#ffe7a6':'#d7ff86';
     const [cx,cy]=centre(),[ux,uy]=direction();
     const d=Math.hypot(x-cx,y-cy);
     g.save();g.lineCap='round';
@@ -1430,7 +1441,7 @@ const GoldTarget = (() => {
     for(const q of targets)GoldTarget.draw(g,q,clock);
     trail(px,py,sz,face);
     ribbon(px,py,sz);
-    if(mech&&isFiring()){
+    if(mech&&armIndex!==2&&isFiring()){
       const c=combo(attack.age),[dx,dy]=direction(),sign=(run>.1?face:attackView(dx,dy))>=2?-1:1;
       g.save();g.translate(...centre());g.rotate(Math.atan2(dy,dx));g.scale(1,sign);
       const end=(c.slice-.5)*3.55;
@@ -1451,17 +1462,27 @@ const GoldTarget = (() => {
   const mix=(a,b,t)=>a+(b-a)*t;
   const duration=15;
   let mech=level===3&&params.get('ult')==='1',remaining=duration,armedTimer=false;
+  const arms=['green','gold','fire'];
+  let armIndex=0;
+  function selectArm(i){
+    if(!mech||i===armIndex)return;
+    armIndex=i;
+    const held=trigger;
+    trigger=null;attack=null;
+    if(held!==null&&!paused)startAttack(held);
+    ui();render()
+  }
   function toggleMech(on=!mech){
     if(level!==3)return;
-    inputReset();attack=null;mech=on;remaining=duration;armedTimer=on;
+    inputReset();attack=null;mech=on;armIndex=0;remaining=duration;armedTimer=on;
     if(mode==='room')[px,py]=limits(px,py);
     ui();layout()
   }
   $('mech').onclick=()=>toggleMech();
   function combo(t){
     const jab=t%.42, sweep=t%.84;
-    return {stab:smooth(jab/.103)*(1-smooth((jab-.135)/.18)),
-      slice:smooth((sweep-.12)/.26),power:smooth(sweep/.12)*(1-smooth((sweep-.38)/.29))}
+    return {stab:armIndex===0?smooth(jab/.103)*(1-smooth((jab-.135)/.18)):0,
+      slice:smooth((sweep-.12)/.26),power:armIndex===1?smooth(sweep/.12)*(1-smooth((sweep-.38)/.29)):0}
   }
   function heavyHits(){
     const a=attack,[x,y]=centre(),[u,v]=direction(),c=combo(a.age);
@@ -1483,7 +1504,7 @@ const GoldTarget = (() => {
     const active=isFiring(),t=active?attack.age:0,beat=phase*tau,step=Math.sin(beat)*moving;
     const lift=1.35*Math.cos(beat*2)*moving+.7*Math.sin(clock*3);
     const c=combo(t),[du,dv]=active?direction():[1,0],angle=Math.atan2(dv,du*flip);
-    const ready=smooth(t/.11),turn=(a,b,k)=>a+k*Math.atan2(Math.sin(b-a),Math.cos(b-a));
+    const ready=armIndex===2?smooth(t/.11):0,turn=(a,b,k)=>a+k*Math.atan2(Math.sin(b-a),Math.cos(b-a));
     const ax=side?12:0;
     // The muzzle is calculated in the same frame for rendering and collision.
     const ca=turn(-.32,angle+.142,ready);
@@ -1595,7 +1616,7 @@ const GoldTarget = (() => {
     function hand(big){
       const d=big?1:-1,k=side?d*.45:d;
       const sx=side?(big?-17:23):40*k,sy=(side?-30:-42)+lift;
-      const f=big?c.power:ready,rot=big?angle+(c.slice-.5)*3.55:angle;
+      const f=big?c.power:armIndex===0?smooth(t/.09):0,rot=big?angle+(c.slice-.5)*3.55:angle;
       const len=big?99:64+90*c.stab;
       const bend=big?rot:angle;
       const hx=mix(side?(big?51:43):d*65,Math.cos(bend)*len,f);
@@ -1632,9 +1653,9 @@ const GoldTarget = (() => {
     a.fillStyle='#07081583';a.beginPath();a.ellipse(0,53,49,6,0,0,tau);a.fill();
     gun();
     leg(-1);leg(1);
-    if((side||back)&&!active)hand(false);
+    if((side||back)&&!(active&&armIndex===0))hand(false);
     at(0,lift,0,body);
-    if((!side&&!back)||active)hand(false);
+    if((!side&&!back)||(active&&armIndex===0))hand(false);
     hand(true);
     a.restore();return edge
   }
@@ -1772,7 +1793,8 @@ const GoldTarget = (() => {
     pressed('before',old);pressed('slow',slow);
     $('bar').toggleAttribute('data-detail',big);
     pressed('lv1',level===1);pressed('lv2',level===2);pressed('lv3',level===3);
-    $('fire').hidden=level!==3;pressed('fire',!mech&&flame);pressed('green',!mech&&!flame&&!golden);pressed('gold',!mech&&golden);
+    $('fire').hidden=level!==3;pressed('fire',mech?armIndex===2:flame);pressed('green',mech?armIndex===0:!flame&&!golden);pressed('gold',mech?armIndex===1:golden);
+    $('green').lastChild.nodeValue=mech?'Кинжал':'Укол и рывок';
     $('mech').hidden=level!==3;pressed('mech',mech);$('mech').textContent=mech?'Выход · R':'Ульта · R';
     $('weapons').hidden=level===1;
     $('stage').classList.toggle('gilded',golden);
@@ -1789,7 +1811,7 @@ const GoldTarget = (() => {
       else if(big)$('hint').textContent=golden?'Нажми «Атака» для взмаха':'Нажми для укола, удерживай для рывка'
     }
     if(flame&&(room||big))$('hint').textContent=room?(coarse.matches?'Стик — ходьба · Удерживай цель для огня':'WASD — ходьба · Держи ЛКМ для огня · Q — смена оружия'):'Удерживай «Атака» для огня';
-    if(mech)$('hint').textContent=room?(coarse.matches?'Держи цель для атаки тремя руками':'WASD — ходьба · Держи ЛКМ для атаки тремя руками · R — выход'):big?'Удерживай «Атака» для залпа':'Золотой мех · На полигоне ульта действует 15 секунд';
+    if(mech)$('hint').textContent=room?(coarse.matches?'Выбери оружие сверху · Удерживай цель':'WASD — ходьба · ЛКМ — атака · Q — смена оружия · R — выход'):big?'Q — смена оружия · Удерживай «Атака»':'Золотой мех · На полигоне ульта действует 15 секунд';
     cv.setAttribute('aria-label',room?'Полигон Гексоголда':big?'Гексоголд. '+names[zoom]:'Четыре ракурса Гексоголда. Клавиши от 1 до 4 для увеличения')
   }
   function select(id){
@@ -1824,7 +1846,8 @@ const GoldTarget = (() => {
     if(e.metaKey||e.altKey||e.ctrlKey)return;
     if(e.code==='KeyR'&&level===3){e.preventDefault();if(!e.repeat)toggleMech();return}
     if(e.code==='KeyQ'&&level>=2){e.preventDefault();if(!e.repeat){
-        if(level===2)equip(2,!(attack?.nextWeapon?.[1]??golden));
+        if(mech){advance(e.timeStamp);if(mech)selectArm((armIndex+1)%3)}
+        else if(level===2)equip(2,!(attack?.nextWeapon?.[1]??golden));
         else if(flame)equip(3,false);else if(golden)equip(3,false,true);else equip(3,true)
       }return}
     if(e.code==='Escape'){
