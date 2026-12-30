@@ -1005,6 +1005,7 @@ const GoldTarget = (() => {
     });
     if(!isFiring())return;
     const a=attack;
+    if(a.rush){a.age+=dt;slideMech(a);return}
     if(!mech){fuel=Math.max(0,fuel-drain*dt);delay=.6}
     a.age+=dt;a.pulse-=dt;a.orb-=dt;
     if(mech&&armIndex!==2){
@@ -1216,6 +1217,7 @@ const GoldTarget = (() => {
     if(!aim)aim={x:targets[0].x,y:targets[0].y}
   }
   function direction(){
+    if(attack?.rush)return [attack.ux,attack.uy];
     if(mode!=='room')return faces[zoom]||faces[1];
     const [x,y]=centre();
     const dx=aim.x-x,dy=aim.y-y,len=Math.hypot(dx,dy);
@@ -1231,6 +1233,7 @@ const GoldTarget = (() => {
   function startAttack(id){
     if(mech&&attack?.stopAt&&trigger===null&&!paused){trigger=id;delete attack.stopAt;return}
     if(paused||old||attack||trigger!==null||(mode!=='room'&&zoom<0))return;
+    if(mech&&armIndex===rushArm){beginRush(id);return}
     if(flame||mech){
       if(!mech&&(exhausted||fuel<=0))return;
       trigger=id;attack={kind:'fire',age:0,pulse:mech?.10:0,orb:.16,count:0};return
@@ -1252,6 +1255,7 @@ const GoldTarget = (() => {
   function releaseAttack(id,cancel=false){
     if(trigger!==id)return;
     trigger=null;
+    if(attack?.rush)return;
     if(isFiring()){
       if(mech&&armIndex!==2&&!cancel&&!paused){
         const period=armIndex===0?.42:.84;
@@ -1287,7 +1291,7 @@ const GoldTarget = (() => {
   function combatant(ctx){
     const p=pose();
     const dir=isFiring()?attackView(p.ux,p.uy):attack?.dir??(p&&run<.1?attackView(p.ux,p.uy):face);
-    if(mech)return machine(ctx,px,py,sz,run>.1?face:dir,run);
+    if(mech)return machine(ctx,px,py,sz,attack?.rush?attack.dir:run>.1?face:dir,attack?.rush?0:run);
     return Hex.draw(ctx,px,py,sz,dir,clock,run*(1-(p?.drive||0)),phase,p,0,level,golden,flame)
   }
   function trace(){
@@ -1468,7 +1472,8 @@ const GoldTarget = (() => {
     for(const q of targets)GoldTarget.draw(g,q,clock);
     trail(px,py,sz,face);
     ribbon(px,py,sz);
-    if(mech&&armIndex!==2&&isFiring()){
+    if(attack?.rush)rushFX(px,py,sz,attack.distance*rushPhase(attack.age));
+    else if(mech&&armIndex!==2&&isFiring()){
       const c=combo(attack.age),[dx,dy]=direction(),sign=(run>.1?face:attackView(dx,dy))>=2?-1:1;
       g.save();g.translate(...centre());g.rotate(Math.atan2(dy,dx));g.scale(1,sign);
       const end=(c.slice-.5)*3.55;
@@ -1521,9 +1526,55 @@ const GoldTarget = (() => {
   }
   $('mech').onclick=()=>toggleMech();
   function combo(t){
+    if(attack?.rush)return {stab:0,slice:0,power:0};
     const jab=t%.42, sweep=t%.84;
     return {stab:armIndex===0?smooth(jab/.103)*(1-smooth((jab-.135)/.18)):0,
       slice:smooth((sweep-.12)/.26),power:armIndex===1?smooth(sweep/.12)*(1-smooth((sweep-.38)/.29)):0}
+  }
+  const rushArm=0,rushColor='#bbff43',rushReach=1.28,rushWidth=.145,rushDamage=44,rushType='stab';
+  function beginRush(id){
+    const [ux,uy]=direction(),dir=attackView(ux,uy);
+    trigger=id;
+    attack={kind:'fire',rush:true,age:0,ux,uy,dir,startX:px,startY:py,
+      distance:mode==='room'?distanceToWall(ux,uy):0,hit:new Set()};
+    if(mode==='room'){
+      face=dir;run=0;goal=null;drag=null;
+    }
+  }
+  const rushPhase=t=>1-Math.pow(1-clamp(t/dashDuration,0,1),2);
+  const rushPose=t=>smooth(t/.032)*(1-smooth((t-dashDuration)/.115));
+  function slideMech(a){
+    if(mode==='room'&&a.age<=dashDuration+1/120){
+      const distance=a.distance*rushPhase(a.age);
+      px=a.startX+a.ux*distance;py=a.startY+a.uy*distance;
+      // Sweep the blade from the original position. A target is struck once, even on a tap.
+      const reach=distance+sz*rushReach*smooth(a.age/.032);
+      for(const q of targets){
+        if(a.hit.has(q))continue;
+        const x=q.x-a.startX,y=q.y-a.startY+sz*56/105;
+        const d=clamp(x*a.ux+y*a.uy,0,reach);
+        if(Math.hypot(x-d*a.ux,y-d*a.uy)>q.r+sz*rushWidth)continue;
+        a.hit.add(q);
+        damage(q,rushDamage,rushType);
+        q.angle=Math.atan2(a.uy,a.ux);q.dash=true
+      }
+    }
+    if(a.age>=dashDuration+.115)attack=null
+  }
+  function rushFX(x,y,size,travel){
+    const {ux,uy,age}=attack;
+    const fade=1-smooth((age-.105)/.18);
+    if(travel<=.01||fade<=0)return;
+    g.save();g.translate(x,y-size*56/105);g.rotate(Math.atan2(uy,ux));
+    const ramp=g.createLinearGradient(-travel,0,0,0);
+    ramp.addColorStop(0,rushColor+'00');ramp.addColorStop(.72,rushColor+'77');ramp.addColorStop(1,'#fffbc6dd');
+    g.globalAlpha=fade;g.fillStyle=ramp;
+    g.beginPath();g.moveTo(-travel,0);g.lineTo(0,-size*.34);g.lineTo(size*.12,size*.24);g.closePath();g.fill();
+    for(let j=-3;j<=3;j++){
+      const h=size*(j*.14+.045*Math.sin(4*j));
+      stroke(-travel*(.85+.15*Math.cos(j*11)),h,-size*.14,h*.76,j%2?rushColor:'#fffce1',size*(j%2?.017:.031))
+    }
+    g.restore()
   }
   function heavyHits(){
     const a=attack,[x,y]=centre(),[u,v]=direction(),c=combo(a.age);
@@ -1753,7 +1804,7 @@ const GoldTarget = (() => {
     function sideArm(big,near){
       const selected=armIndex===(big?1:0);
       const use=active&&selected;
-      const f=use?(big?c.power:smooth(t/.09)):0;
+      const f=use?(attack.rush?rushPose(t):big?c.power:smooth(t/.09)):0;
       const rot=big?angle+(c.slice-.5)*3.55:angle;
       const sx=near?-19:17,sy=(near?-34:-38)+lift;
       // The far grip stays high. The near forearm lies along the lower edge of the cab.
@@ -1814,7 +1865,7 @@ const GoldTarget = (() => {
       const d=big?1:-1,selected=armIndex===(big?1:0);
       const mountSide=d*mix(1,gunSide,yaw);
       const sx=(side?34:44)*mountSide,sy=(side?-34:-43)+lift;
-      const f=big?c.power:armIndex===0?smooth(t/.09):0,rot=big?angle+(c.slice-.5)*3.55:angle;
+      const f=attack?.rush&&selected?rushPose(t):big?c.power:armIndex===0?smooth(t/.09):0,rot=big?angle+(c.slice-.5)*3.55:angle;
       const len=big?99:64+65*c.stab;
       const parked=active&&!selected?smooth(t/.14):0;
       const hx=mix(mountSide*(side?58:67),Math.cos(rot)*len,f);
@@ -1948,6 +1999,16 @@ const GoldTarget = (() => {
         trail(v.anchor,v.sole,v.size,v.i);
         ribbon(v.anchor,v.sole,v.size);
         if(mech){
+          if(attack?.rush){
+            const {age,ux,uy}=attack;
+            const k=rushPose(age),previewSize=mix(v.size,Math.min(v.size,v.w/4.5,v.h/4.5),k);
+            const dist=rushPhase(age)*1.1*previewSize;
+            const x=mix(v.anchor,v.x+v.w/2+ux*(dist-previewSize*1.27),k);
+            const y=mix(v.sole,v.y+v.h/2+previewSize*.53+uy*(dist-previewSize*1.32),k);
+            rushFX(x,y,previewSize,dist);
+            machine(g,x,y,previewSize,v.i,0);
+            g.restore();continue
+          }
           const f=isFiring()?smooth(attack.age/.12):0;
           const size=mix(v.size,Math.min(v.size,v.w/(v.i%2?3.98:4.65),v.h/(v.i%2?4.65:4.35)),f);
           const span=armIndex===1?0:.61;
@@ -1970,6 +2031,7 @@ const GoldTarget = (() => {
     tickCombat(dt);
     if(mode==='walk'){phase=(phase+1.26*dt)%1;return}
     if(mode!=='room')return;
+    if(attack?.rush&&attack.age<=dashDuration)return;
     if(attack?.kind==='dash'){run=Math.max(0,run-12*dt);return}
     const held=(a,b)=>Number(keys.has(a)||keys.has(b));
     let dx=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft');
@@ -2045,6 +2107,9 @@ const GoldTarget = (() => {
     }
     if(flame&&(room||big))$('hint').textContent=room?(coarse.matches?'Стик — ходьба · Удерживай цель для огня':'WASD — ходьба · Держи ЛКМ для огня · Q — смена оружия'):'Удерживай «Атака» для огня';
     if(mech)$('hint').textContent=room?(coarse.matches?'Выбери оружие сверху · Удерживай цель':'WASD — ходьба · ЛКМ — атака · Q — смена оружия · R — выход'):big?'Q — смена оружия · Удерживай «Атака»':'Золотой мех · На полигоне ульта действует 15 секунд';
+    $('swing').title=mech?(armIndex===rushArm?'Рывок без зарядки':'Удерживай для атаки'):'Атака';
+    if(mech&&armIndex===rushArm&&(room||big))$('hint').textContent=room?
+      (coarse.matches?'Касание — рывок к цели':'ЛКМ — рывок без зарядки · Q — смена оружия · R — выход'):'Нажми «Атака» для рывка';
     cv.setAttribute('aria-label',room?'Полигон Гексоголда':big?'Гексоголд. '+names[zoom]:'Четыре ракурса Гексоголда. Клавиши от 1 до 4 для увеличения')
   }
   function select(id){
