@@ -1,5 +1,5 @@
 {
- "4": "<title>Sinister Shenanigans · Beta 0.6 · R64</title>",
+ "4": "<title>Sinister Shenanigans · Beta 0.6 · R64.1</title>",
  "844": "const freshSave=()=>({coins:0,lv:1,hard:false,wins:0,runs:0,char:'warden',tenn:false,tennLv:1,cain:false,cainLv:1,senton:false,sentonLv:1,void:false,voidLv:1,hexogold:false,hexogoldLv:1,volume:1});",
  "855": "  save=next;goldTrialLevel=0;",
  "910": " else if(c&&ult)switchName=['Дискотека','Ручной лазер','Мьельнир'][P.tw];else if(kind==='hexogold'&&(lv>1||ult))switchName=goldKit.names[P.tw];",
@@ -582,6 +582,7 @@
  "26291": "      s.h?(!save.hexogold?'Место Гексоголда · ещё не разблокирован':save.char==='hexogold'?'Место Гексоголда · ты играешь за него':'[E] Поговорить · Гексоголд'):s.v?(!save.void?'Место Войда · ещё не разблокирован':save.char==='void'?'Место Войда · ты играешь за него':'[E] Поговорить · Войд'):'[E] Поговорить · ???';",
  "26292": "    ctx.font='13px '+FD;const margin=ctx.measureText(txt).width/2+15;hintBox(txt,clamp(s.x,margin,W-margin),y,s.h?s.color:(s.w||s.t||s.c)?C.ember:C.muted);return}",
  "26310": "  const active=s.h&&save.char==='hexogold'||s.w&&save.char==='warden'||s.v&&save.char==='void'||s.s&&save.char==='senton'||s.t&&save.char==='tenn'||s.c&&save.char==='cain';",
+ "26320": "    else if(s.v&&save.void)drawVoid(g,x,y-5,2,save.voidLv,'front',1,0,false,0,false);",
  "26322": "    else if(s.t&&save.tenn)drawTennman(g,x,y+(tennLevel()>=3?7:0),2,tennLevel(),1,0,Math.PI/2,0,false,0,'front');",
  "26323": "    else if(s.c&&save.cain)drawCain(g,x,y-5,2,save.cainLv,1,0,Math.PI/2,0,false,0,'front');else if(s.h&&save.hexogold)goldPreview(g,x-3,y+10,73,goldLevel());",
  "26326": "  label(s.name,x,y-(s.t||s.c||s.h?69:62),10,color);",
@@ -615,7 +616,7 @@
  "27780": "  }advanceStride(dt,P.moving);",
  "27879": "     ",
  "27882": "   }advanceStride(dt,P.moving);",
- "28025": "  if(!room?.cel&&!room?.omegaFilm)label('BETA 0.6 · R64',W-12,H-12,12,'#ffcc87','right',FM);",
+ "28025": "  if(!room?.cel&&!room?.omegaFilm)label('BETA 0.6 · R64.1',W-12,H-12,12,'#ffcc87','right',FM);",
  "28052": "const aimColors={hexogold:'#ffcf50',warden:'#baff73',tenn:'#ff857b',senton:'#58e7ff',void:'#d5a5ff',cain:'#ffbc66'};",
  "28057": " switch(P.kind){case 'hexogold':goldKit.sight(q);break;",
  "34337": "      P.view='back';P.moving=false;advanceStride(dt,false);",
