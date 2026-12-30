@@ -661,6 +661,10 @@ function draw(ctx,opt){
  act=max(raise,charge,fire);heat=act;
  ink=4.3;
  [cl,shade,hi,trim,lit]=[[],['#222136','#131323','#46465b','#e1dfff',W],['#ff841d','#c2361d','#ffbd40','#ffd544','#ffe4b6'],['#f21d34','#a70e2d','#ff604d',Y,Y1],['#873423','#491e2b','#c96a36','#ff8b36','#fff598']][lev];
+ if(opt.atDesk){
+  tr(x,y);ink=.97;g.lineJoin='miter';g.miterLimit=3;g.lineCap='butt';
+  seated();e();return
+ }
  // Sensor height is extra. All three suits use the same shoulder-to-ground distance.
  let scale=h/370,breath=1.8*sin(dt*2.45),bob=(2+3*cos(2*step))*move+dash*15;
  let dx=sid?move*6+dash*20-7*blast:(sin(step)*move*2),
@@ -744,7 +748,61 @@ function pod(ctx,x,y,z,theta,power){
  }
  sensor(1);glow(C,0,0,21,.58*power);gleam(1,0,4*power);e()
 }
-return {draw,pod,barrel(p){return draw(null,{...p,measure:true})}};
+// Lobby only. The elbows are anchored to the top of the counter. Keep the
+// original lenses, torso plates, colour scheme and cannon for each suit.
+function seated(){
+ const breath=sin(dt*2.45),settle=cos(dt*1.225),light= .5+.5*cos(dt*2.7);
+ const neck=-39.1+.26*breath,lean=.035+.013*settle;
+ const pulse=c3?'#d5baff':c2?'#7bfcff':'#6cffb8';
+ // Camera housing and chest sit a bit off centre to leave the barrel clear.
+ function sleeve(x,y,X,B,s){
+   let a=atan2(B-y,X-x),len=hypot(X-x,B-y);
+   tr(x,y,a-PI/2);
+   p(shade,-3.14,-.75,3.14,-.75,3.45,len-1,2.26,len+2,-2.39,len+2,-3.45,len-1);
+   f(cl,-2.45,0,2.54,0,1.9,len,-2.52,len);
+   f(hi,-2.55,0,-1.55,0,-1.7,len-1,-2.36,len-1);
+   if(!c1)l(c3?Y:'#ffae32',1.26,s*.35,2.34,s*.35,len-1.55);
+   else l('#66657e',.52,s*1.7,1.5,s*2,len-1.7);
+   o(S,0,len,3.18,.91);o(P,0,len,1.95,0);e()
+ }
+ ink=4.5;tr(-1.9,neck,lean,.197,.193);
+ box(D,-20,-25,40,45,2,3);chest();
+ e();ink=.97;
+ // Left palm on the edge, right arm cocked upwards.
+ const left=-12.25,right=8.05;
+ sleeve(left,neck+2.2,-16.6,-24.5,-1);
+ sleeve(right,neck+2.86,12.9,-25.9,1);
+ ink=4.5;tr(-2.1,neck-.19,-.049+.021*settle,.181,.178);head();e();
+ tr(left,neck+2.19,-.054,.204,.208);pauldron(0,0,-1);e();
+ tr(right,neck+2.85,.105,.202,.21);pauldron(0,0,1);e();
+ const raise=-1.155+.028*breath+.024*settle;
+ tr(12.9,-25.9,raise,.225,.226);
+ box(S,-7,-15,18,30,6,4);box(P,-6,-11,15,22,5,3);
+ const tip=gauntlet(.24+.15*light);
+ l(pulse,3.3,tip-4,-10,tip-4,10);
+ glow(pulse,tip-1,0,29,.17+light*.14);
+ e()
+}
+function desk(ctx,x,y,level,t){
+ return draw(ctx,{x,y,t,level,h:60,atDesk:true})
+}
+// This pass is after the counter, but before anyone standing in front of it.
+function restingHand(ctx,x,y,level){
+ g=ctx;tr(x,y);
+ const cuff=level===1?'#e6e5f4':level===2?'#ffb338':Y;
+ const base=level===1?'#414154':level===2?'#b13919':'#98182b';
+ o('#02041988',-11.8,-20.59,8.28,0,I,1.58);
+ poly(base,[-19.4,-24.2,-17.6,-26.7,-9.4,-25.2,-8.2,-20.3,-17.9,-20.2,-19.4,-21.75],.98);
+ for(let x of [-16.7,-14.2]){
+   l(I,2.05,x,-25.75,x-.77,-20.54);
+   l(cuff,1.12,x,-25.73,x-.77,-20.47)
+ }
+ poly('#272840',[-12.8,-20.5,-12.1,-25.5,-7.4,-25.15,-5.49,-23.3,-5.77,-20.6,-6.57,-19.8,-11.68,-19.8],.99);
+ f('#56546b',-11.48,-24.9,-7.55,-24.69,-6.47,-23.73,-11.45,-23.87);
+ for(let z of [-10.2,-8.06])l(I,.62,z,-22.7,z-.08,-19.96);
+ e()
+}
+return {draw,pod,desk,restingHand,barrel(p){return draw(null,{...p,measure:true})}};
 })();
 
 // Shared non-combat poses. Heights measure the suit itself. Level 3's upper
