@@ -875,7 +875,7 @@ const GoldTarget = (() => {
     const center=w*.5;
     const sole=mech?cap+free*.5+size*(big?.82:.84):(big&&flame?[ -.46,0,.46,0 ][i]*size:0)+(level>=2&&!big?size*.041:0)+(big&&(golden||flame)?cap+free*.5+size*56/105:big?cap+(free-size*extent)/2+size*(i===2?1.41:1.057):
       cap+free*.5+size*.464+Math.max(0,free-size)*.105);
-    const offset=mech?0:big&&flame?(i%2?.56:0):flame&&!big?.131:big&&(golden||flame)?0:big?(i%2?.238:.102):i%2?.091:.14;
+    const offset=mech?(i%2?.22:0):big&&flame?(i%2?.56:0):flame&&!big?.131:big&&(golden||flame)?0:big?(i%2?.238:.102):i%2?.091:.14;
     const anchor=center+(i>=2?1:-1)*offset*size;
     poses.push({i,x,y,w,h,anchor:x+anchor,sole:y+sole,size});
     b.save();b.translate(x,y);b.beginPath();b.rect(0,0,w,h);b.clip();
@@ -1683,6 +1683,129 @@ const GoldTarget = (() => {
         nut(0,0,8,big?light:lime)
       })
     }
+    // Side elevation. Local +X is forward, irrespective of the cursor.
+    function sideLeg(near){
+      // Half a stride in contact with the floor. The other leg is on its return stroke.
+      const phaseLeg=(phase+(near?0:.5))%1, travel=phaseLeg*2;
+      const rise=travel<=1?0:Math.sin((travel-1)*Math.PI);
+      const sweep=travel<=1?1-2*travel:2*smooth(travel-1)-1;
+      const stride=50*moveSpeed/walkCadence;
+      const heel=mix(near?-17:16,stride*sweep,moving);
+      const floor=near?53:51, footY=floor-12*rise*moving;
+      const kneeX=heel*.54+9+7*rise*moving,kneeY=footY-29-4*rise*moving;
+      const shoeRoll=rise*moving*(1.45-travel)*.65;
+      const hip=near?-8:5;
+      const top=near?gold:'#b46720',edgeLight=near?light:'#ebac48';
+      const joint=(x1,y1,x2,y2,r)=>{
+        beam(x1,y1,x2,y2,r+4,ink);beam(x1,y1,x2,y2,r,near?grey:black);
+        beam(x1,y1,x2,y2,r*.42,near?'#938da0':grey)
+      };
+      joint(hip,lift-5,kneeX,kneeY,17);
+      joint(kneeX,kneeY,heel,footY-8,13);
+      const shankAngle=Math.atan2(kneeX-heel,footY-8-kneeY);
+      at(heel,footY-8,shankAngle,()=>{
+        p('M-12 -21L-5 -25L11 -20L8 -1H-12Z',top);
+        p('M-11 -17L-5 -19L-7 -3H-11Z',near?amber:'#753e25',null);
+        p('M2 -18L9 -19L6 -3H2Z',edgeLight,null);
+        beam(-7,-10,0,-10,2,black);beam(-7,-6,0,-6,2,black)
+      });
+      at(kneeX,kneeY,0,()=>{
+        p('M-12 -4L-4 -12H9L15 -3L9 9H-5L-12 4Z',top);
+        p('M-9 -4L-3 -10H8L10 -7H-2Z',edgeLight,null);
+        nut(0,0,8,near?grey:black);
+        beam(9,-3,10,2,2.6,near?lime:amber)
+      });
+      at(heel,footY,shoeRoll,()=>{
+        p('M-15 -13L-5 -18L7 -15L12 -10L22 -7V0H-15Z',black);
+        p('M-13 -12L-4 -15L11 -9L20 -7L20 -4H-13Z',top,ink,1.35);
+        p('M-10 -11L-4 -13L15 -7H6Z',edgeLight,null);
+        beam(-12,-2,19,-2,1.5,near?grey:'#353344')
+      })
+    }
+    function cabSide(){
+      // Counterweight, engine and recessed bucket seat.
+      p('M-43 -53L-33 -61L-15 -58V-10L-30 -6L-43 -17Z',black);
+      p('M-44 -52L-36 -60L-28 -57L-32 -18L-42 -23Z',amber);
+      for(let i=0;i<3;i++)beam(-41,-46+i*6,-34,-49+i*6,3,ink);
+      p('M-35 -38L-22 -73L-3 -81L23 -73L38 -50L41 -24L27 -3L8 4H-18L-34 -9Z',gold);
+      p('M-30 -45L-20 -71L-3 -79L21 -71L31 -57L16 -67L-4 -72L-17 -66Z',light,null);
+      p('M-25 -44L-16 -66L-2 -74L19 -68L33 -49L35 -28L22 -15H-20Z','#111729');
+      p('M-21 -44L-14 -64L-2 -71L17 -65L30 -48L31 -29L21 -20H-16Z','#294458',null);
+      p('M-18 -57L-9 -60L-4 -37L13 -28L12 -19H-16Z',grey,ink,2);
+      p('M-7 -42L6 -45L14 -31L23 -28L21 -18L-3 -19Z','#fbf5eb',ink,1.8);
+      p('M4 -43L9 -40L14 -28L10 -29Z',black,null);
+      beam(22,-24,26,-37,3.7,ink);
+      beam(1,-36,8,-26,8,ink);beam(1,-36,8,-26,4.5,white);
+      beam(8,-26,23,-33,7,ink);beam(8,-26,23,-33,3.5,grey);
+      nut(23,-33,4.5,lime);
+      at(8,-53+.45*Math.sin(clock*3),0,()=>Hex.draw(a,0,0,105,1,clock,0,0,null,0,3,false,false,true),1.26,1.26);
+      p('M-18 -54L-12 -63L-2 -70L14 -65L-5 -38Z','#adf4ff22',null);
+      p('M19 -64L30 -48L31 -41M-14 -62L-3 -69',null,'#b4f4ff',1.6);
+      // A projecting prow leaves room for the hands on the controls.
+      p('M-29 -25L-8 -20L17 -22L37 -36L45 -27L36 -8L14 4H-17L-31 -8Z',amber);
+      p('M-24 -21L-9 -17L18 -20L37 -33L43 -26L32 -13L2 -5L-21 -9Z',gold,null);
+      p('M14 -18L36 -31L41 -26L35 -26L22 -18Z',light,null);
+      p('M24 -14L42 -23L36 -12L23 -8Z',black,ink,1.5);
+      beam(29,-13,37,-17,2.3,lime);
+      p('M-21 -5L8 -1L23 -6L14 5H-17Z',black);
+      beam(-9,0,8,2,2,grey)
+    }
+    function sideArm(big,near){
+      const selected=armIndex===(big?1:0);
+      const use=active&&selected;
+      const f=use?(big?c.power:smooth(t/.09)):0;
+      const rot=big?angle+(c.slice-.5)*3.55:angle;
+      const sx=near?-19:17,sy=(near?-34:-38)+lift;
+      // The far grip stays high. The near forearm lies along the lower edge of the cab.
+      const tucked=active&&!selected?smooth(t/.12):0;
+      const sway=step*(near?1:-1);
+      const homeX=(near?37:64)+sway*2;
+      const homeY=(near?2:-34)+lift+sway*1.5+(near?14:-5)*tucked;
+      const grip=big?99:64+65*c.stab;
+      // Keep the pilot readable during overhead cuts and reverse wind-up.
+      a.save();
+      if(near&&use){
+        a.beginPath();a.rect(-325,-325,650,650);
+        a.moveTo(-7,-62+lift);a.lineTo(0,-73+lift);a.lineTo(20,-67+lift);
+        a.lineTo(31,-49+lift);a.lineTo(27,-40+lift);a.lineTo(0,-38+lift);
+        a.closePath();a.clip('evenodd')
+      }
+      const hx=mix(homeX,Math.cos(rot)*grip,f),hy=mix(homeY,Math.sin(rot)*grip,f);
+      const ex=mix(near?-9:47,sx*.56+hx*.44+Math.sin(rot)*11,f);
+      const ey=mix((near?7:-12)+lift,(sy+hy)*.5+16,f);
+      const fore=Math.atan2(hy-ey,hx-ex),len=Math.hypot(hx-ex,hy-ey);
+      const shell=near?gold:'#db891c',shine=near?light:'#ffcd64';
+      function link(x1,y1,x2,y2,r){
+        beam(x1,y1,x2,y2,r+4,ink);beam(x1,y1,x2,y2,r,grey);
+        beam(x1,y1,x2,y2,r*.59,black);beam(x1,y1,x2,y2,2.2,shine)
+      }
+      link(sx,sy,ex,ey,16);link(ex,ey,hx,hy,12);
+      at(ex,ey,fore,()=>{
+        for(let i=30;i<len-9;i+=13){beam(i,-6,i,6,6,ink);beam(i,-5,i,5,3,shell)}
+        if(len>19)at(0,0,0,()=>{
+          p('M4 -10L22 -11L31 -6V7L19 11L4 8Z',shell);
+          p('M8 -8L21 -9L27 -5L7 -4Z',shine,null);
+          p('M6 4L28 2L21 8L6 7Z',amber,null);
+          beam(15,-1,23,-1,3,ink)
+        },Math.min(1,(len-6)/31),1);
+        nut(0,0,12,near?grey:amber);nut(0,0,7,selected?lime:shell)
+      });
+      const rest=(near?-.13:-1.03)+(near?.22:-.13)*tucked+.038*sway;
+      at(hx,hy,turn(rest,rot,f),()=>{
+        const stretch=mix(selected?1:.78-tucked*.26,big?1.30:1.82,big?c.power:c.stab);
+        at(0,0,0,()=>blade(big),stretch,selected?1:.84);
+        p('M-12 -8H-1L5 -4V6L0 9H-11L-15 3Z',black);
+        beam(-10,-6,-10,6,2,grey);beam(-5,-6,-5,6,2,grey)
+      });
+      a.restore();
+      if(near)at(sx,sy,-.09,()=>{
+        p('M-19 -8L-9 -19H9L19 -10L17 9L5 17H-11L-20 4Z',amber);
+        p('M-18 -7L-8 -17H8L17 -9L13 6L2 12H-10L-18 2Z',gold,null);
+        p('M-16 -7L-8 -16H8L13 -11H-6Z',light,null);
+        nut(0,0,13,black);
+        at(0,0,0,()=>p('M4 -5H-4V0H4V5H-4M0 -8V8',null,lime,2.1),flip,1)
+      })
+    }
     // Rotate the weapon carriage separately from the pilot and legs.
     const aiming=active&&armIndex<2;
     const yaw=aiming&&Math.abs(du)>.18?1:0;
@@ -1745,15 +1868,24 @@ const GoldTarget = (() => {
     a.fillStyle='#07081583';a.beginPath();a.ellipse(0,53,49,6,0,0,tau);a.fill();
     mount();
     if(!ready)gun();
-    leg(-1);leg(1);
-    if(back&&!(active&&armIndex===0))hand(false);
-    at(0,lift,0,body);
-    if(!back&&!(active&&armIndex===0))hand(false);
-    hand(true);
-    if(active&&armIndex===0)hand(false);
-    if(active&&armIndex<2&&Math.sin(angle)<-.15){
-      // The pilot stays behind glass even when a piston reaches across the chassis.
-      a.save();a.beginPath();a.moveTo(-26,-43+lift);a.lineTo(-20,-68+lift);a.lineTo(0,-77+lift);a.lineTo(20,-68+lift);a.lineTo(26,-43+lift);a.lineTo(20,-28+lift);a.lineTo(-20,-28+lift);a.closePath();a.clip();at(0,lift,0,body);a.restore()
+    if(side){
+      const nearSword=dir===3;
+      sideLeg(false);
+      sideArm(!nearSword,false);
+      sideLeg(true);
+      at(0,lift,0,cabSide);
+      sideArm(nearSword,true);
+    }else{
+      leg(-1);leg(1);
+      if(back&&!(active&&armIndex===0))hand(false);
+      at(0,lift,0,body);
+      if(!back&&!(active&&armIndex===0))hand(false);
+      hand(true);
+      if(active&&armIndex===0)hand(false);
+      if(active&&armIndex<2&&Math.sin(angle)<-.15){
+        // The pilot stays behind glass even when a piston reaches across the chassis.
+        a.save();a.beginPath();a.moveTo(-26,-43+lift);a.lineTo(-20,-68+lift);a.lineTo(0,-77+lift);a.lineTo(20,-68+lift);a.lineTo(26,-43+lift);a.lineTo(20,-28+lift);a.lineTo(-20,-28+lift);a.closePath();a.clip();at(0,lift,0,body);a.restore()
+      }
     }
     if(ready&&down>.5){a.save();a.globalAlpha*=smooth((down-.5)*4)*ready;piston(elbowX,elbowY,mx,my,14);nut(elbowX,elbowY,12);a.restore()}
     if(ready)gun();
