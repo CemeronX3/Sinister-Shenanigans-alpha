@@ -2178,7 +2178,9 @@ const GoldTarget = (() => {
   window.addEventListener('resize',()=>{ui();layout()});
   if(window.ResizeObserver)new ResizeObserver(layout).observe(cv);
   if(document.fonts)document.fonts.ready.then(layout);
-  if(new URLSearchParams(location.search).get('room')==='1')mode='room';
+  const viewsByName=['front','right','back','left'];
+  if(params.get('room')==='1')mode='room';
+  else if(viewsByName.includes(params.get('view')))zoom=viewsByName.indexOf(params.get('view'));
   ui();layout();schedule()
 })();
 
