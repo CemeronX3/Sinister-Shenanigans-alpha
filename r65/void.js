@@ -479,5 +479,5 @@ const voidArt=(()=>{
    mask(g,b,m,charged);
    g.restore()
  }
- return {draw,pose,origin,update,release}
+ return {draw,pose,origin,update,release,desk:{paint,collar,coat,sleeve,stave,glove,shoulderStars,mask}}
 })();

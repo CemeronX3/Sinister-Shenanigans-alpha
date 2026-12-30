@@ -459,6 +459,27 @@ const GoldArt = (() => {
         },s*(side?.86:1),1);
         if(!side)rect(-1.32,2.27,2.64,1.36,jet)
       }
+      function epaulettes(){
+        shoulder();
+        if(level>=2){
+          if(side){
+            poly('M-7 -73L3 -76L7 -73L7 -69L-6 -66Z',coal,ink);
+            line('M-6 -68L6 -71',gold,1.5)
+          }else for(const sign of [-1,1])layer(0,0,0,()=>{
+            poly('M10 -73L16 -76L19 -74L20 -68L14 -67Z',coal,ink);
+            line('M13 -70L19 -71',gold,1.47)
+          },sign)
+        }
+      }
+      if(action?.atDesk){
+        // Use the normal outfit with the neck and shoulders pitched toward the coin.
+        rect(-4.8,-79,9.6,7,jet);
+        if(level>=2)coat();else jacket();
+        if(level===3)mantle();
+        epaulettes();
+        layer(.65,-87.5,.068+.022*idle-.09*action.watch,head);
+        return
+      }
       if(pilot){head();return}
       if(!g){arm(true,backArm);return edge}
       g.save();g.translate(x,y);g.scale(scale*mirror,scale);
@@ -476,16 +497,7 @@ const GoldArt = (() => {
         if(level>=2)coat();else jacket();
         if(level===3){mantle();if(rear)pack()}
         if(side)armLayer(!backArm);else if(!rear)armLayer(true);
-        shoulder();
-        if(level>=2){
-          if(side){
-            poly('M-7 -73L3 -76L7 -73L7 -69L-6 -66Z',coal,ink);
-            line('M-6 -68L6 -71',gold,1.5)
-          }else for(const sign of [-1,1])layer(0,0,0,()=>{
-            poly('M10 -73L16 -76L19 -74L20 -68L14 -67Z',coal,ink);
-            line('M13 -70L19 -71',gold,1.47)
-          },sign)
-        }
+        epaulettes();
         layer(side?.65:0,-87.66,-.52*tilt+.017*idle+.014*strideCos,head)
       });
       g.restore();return edge
@@ -982,5 +994,8 @@ const GoldArt = (() => {
                     action,0,level,weaponIndex===1,weaponIndex===2,false,bagSide);
   }
 
-  return {draw,blaze,attackView,stride:moveSpeed/walkCadence};
+  function atDesk(g,time,level,watch){
+    Hex.draw(g,0,0,105,0,time,0,0,{atDesk:true,watch},0,level)
+  }
+  return {draw,blaze,attackView,atDesk,stride:moveSpeed/walkCadence};
 })();

@@ -2071,7 +2071,19 @@ function charged(p,fx){
   arm.fx=fx;
   return arm
 }
-return {sleeveFinish,slipstream,flare,drawSleeve,draw,spear,charged}
+
+// Counter pose in the same local units as the combat rig. The elbow swings
+// out a little, leaving the white core and the collar unobstructed.
+function desk(g,x,y,size,level,t){
+  const h=PLAYER_HEIGHT[level], m=gait(h,0,level,t,0,0);
+  const arm=armPose(1,m);
+  arm.p={x:-.24*h,y:-.514*h,elbowX:-.174*h,elbowY:-.505*h};
+  arm.a=-Math.PI/2-.115-.031*Math.cos(t*1.21);
+  arm.length=.677*h;
+  arm.off={x:.181*h,y:-.425*h,elbowX:.211*h,elbowY:-.48*h};
+  draw(g,x,y,size,0,level,0,0,arm)
+}
+return {sleeveFinish,slipstream,flare,drawSleeve,draw,spear,charged,desk}
 }
 // Attach both muzzle points and the core emitter to the same transform as the shoulder
 // sockets. The lookup is local to this pose, including a mid-step or a dash lean.
@@ -2242,5 +2254,5 @@ function projectile(g,p,k){
  g.save();g.translate(p.x,p.y);g.scale(k,k);
  drawSpear(0,0,p.a,p.length,p.lv);g.restore()
 }
-return {draw,projectile,radiation}
+return {draw,projectile,radiation,desk(g,...args){ctx=g;rig.desk(g,...args)}}
 }
