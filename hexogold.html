@@ -875,7 +875,7 @@ const GoldTarget = (() => {
     const center=w*.5;
     const sole=mech?cap+free*.5+size*(big?.82:.84):(big&&flame?[ -.46,0,.46,0 ][i]*size:0)+(level>=2&&!big?size*.041:0)+(big&&(golden||flame)?cap+free*.5+size*56/105:big?cap+(free-size*extent)/2+size*(i===2?1.41:1.057):
       cap+free*.5+size*.464+Math.max(0,free-size)*.105);
-    const offset=mech?(i%2?.08:0):big&&flame?(i%2?.56:0):flame&&!big?.131:big&&(golden||flame)?0:big?(i%2?.238:.102):i%2?.091:.14;
+    const offset=mech?0:big&&flame?(i%2?.56:0):flame&&!big?.131:big&&(golden||flame)?0:big?(i%2?.238:.102):i%2?.091:.14;
     const anchor=center+(i>=2?1:-1)*offset*size;
     poses.push({i,x,y,w,h,anchor:x+anchor,sole:y+sole,size});
     b.save();b.translate(x,y);b.beginPath();b.rect(0,0,w,h);b.clip();
@@ -1683,18 +1683,22 @@ const GoldTarget = (() => {
         nut(0,0,8,big?light:lime)
       })
     }
+    // Rotate the weapon carriage separately from the pilot and legs.
+    const aiming=active&&armIndex<2;
+    const yaw=aiming&&Math.abs(du)>.18?1:0;
+    const gunSide=(du*flip<0?-1:1)*(armIndex===0?-1:1);
     function hand(big){
       const d=big?1:-1,selected=armIndex===(big?1:0);
-      const sx=side?(big?-21:26):d*45,sy=(side?-31:-43)+lift;
+      const mountSide=d*mix(1,gunSide,yaw);
+      const sx=(side?34:44)*mountSide,sy=(side?-34:-43)+lift;
       const f=big?c.power:armIndex===0?smooth(t/.09):0,rot=big?angle+(c.slice-.5)*3.55:angle;
-      const len=big?99:64+90*c.stab;
+      const len=big?99:64+65*c.stab;
       const parked=active&&!selected?smooth(t/.14):0;
-      const hx=mix(side?(big?52:65):d*69,Math.cos(rot)*len,f);
-      const hy=mix((side?(big?-5:24):2)+lift+step*d*2.1+(big?10*parked:0),Math.sin(rot)*len,f);
-      // Keep the two wrists separated, with the elbow below the shoulder at rest.
+      const hx=mix(mountSide*(side?58:67),Math.cos(rot)*len,f);
+      const hy=mix((side?(big?-6:7):2)+lift+step*d*2.1-parked*6,Math.sin(rot)*len,f);
       const crossing=sx*hx<0&&Math.abs(hx)>35;
-      const ex=mix(side?(big?-9:46):d*52,(sx+hx)*.5+Math.sin(rot)*d*21,f);
-      const ey=mix((side?(big?4:7):-6)+lift,(sy+hy)*.5+19,f);
+      const ex=mix(mountSide*(side?42:52),sx*.54+hx*.46+Math.sin(rot)*d*12,f);
+      const ey=mix(-4+lift,(sy+hy)*.5+17,f);
       if(crossing&&f>.35){
         // Run the long link behind the capsule, keeping the gauntlet in front.
         a.save();a.beginPath();a.rect(-320,-320,640,640);
@@ -1714,8 +1718,11 @@ const GoldTarget = (() => {
         }
       });
       if(crossing&&f>.35)a.restore();
-      at(hx,hy,turn((side?(big?-.91:.08):big?-.94:-2.32)+parked*d*.41+step*d*.04,rot,f),()=>{
-        at(0,0,0,()=>blade(big),mix(selected?1:.76-.24*parked,big?1.30:1.43,big?c.power:c.stab),selected?1:.82);p('M-12 -9H0L5 -4V6L-1 10H-11Z',black);
+      const rest=-Math.PI/2+mountSide*(big?.68:.85)+step*d*.04;
+      at(hx,hy,turn(rest,rot,f),()=>{
+        p('M-22 -7H-9V7H-22L-25 0Z',grey,ink,1.6);
+        beam(-18,-6,-18,6,3,gold);
+        at(0,0,0,()=>blade(big),mix(selected?1:.76-.24*parked,big?1.30:1.82,big?c.power:c.stab),selected?1:.82);p('M-12 -9H0L5 -4V6L-1 10H-11Z',black);
         for(let j=-7;j<=0;j+=4)beam(j,-6,j,5,2,grey)
       });
       at(sx,sy,d*.11,()=>{
@@ -1739,9 +1746,9 @@ const GoldTarget = (() => {
     mount();
     if(!ready)gun();
     leg(-1);leg(1);
-    if((side||back)&&!(active&&armIndex===0))hand(false);
+    if(back&&!(active&&armIndex===0))hand(false);
     at(0,lift,0,body);
-    if(!side&&!back&&!(active&&armIndex===0))hand(false);
+    if(!back&&!(active&&armIndex===0))hand(false);
     hand(true);
     if(active&&armIndex===0)hand(false);
     if(active&&armIndex<2&&Math.sin(angle)<-.15){
