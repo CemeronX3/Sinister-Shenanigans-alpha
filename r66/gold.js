@@ -1,15 +1,12 @@
 // Hexogold. The same geometry drives the v15 model, attack contacts and the aiming guide.
-// Trial forms live only in this page. No trial field enters a save or an export.
-let goldTrialLevel=0;
+// Free form selection persists independently of purchased levels.
 function goldLevel(){
-  const owned=clamp(save.hexogoldLv||1,1,3);
-  if(save.hexogold&&goldTrialLevel>owned)return goldTrialLevel;
-  return Number.isInteger(save.hexogoldActiveLv)?clamp(save.hexogoldActiveLv,1,owned):owned;
+  const lv=save.hexogoldActiveLv;
+  return save.hexogold&&Number.isInteger(lv)&&lv>=1&&lv<=3?lv:clamp(save.hexogoldLv||1,1,3);
 }
 function equipGoldLevel(lv){
   if(!save.hexogold||!Number.isInteger(lv)||lv<1||lv>3)return;
-  goldTrialLevel=lv>save.hexogoldLv?lv:0;
-  if(!goldTrialLevel)save.hexogoldActiveLv=lv;
+  save.hexogoldActiveLv=lv;
   lvPreview=null;
   if(P?.kind!=='hexogold')return;
   endUlt(true);
@@ -20,22 +17,23 @@ function equipGoldLevel(lv){
 function goldUpgradeTab(){
   lvPreview=null;
   ui.deny=0;
-  return save.hexogoldLv===3?goldLevel():goldTrialLevel||save.hexogoldLv+1;
+  return goldLevel();
 }
 function selectGoldForm(lv){
   lvPreview=null;
   ui.deny=0;
   if(lv===goldLevel())return;
   equipGoldLevel(lv);
-  if(!goldTrialLevel)persist();
+  persist();
   sfx('pick');
 }
 function goldUpgradeActions(lv,owned,active){
   const {txt,action,acid,gold,red}=bridge();
   const test=lv>owned,chosen=lv===active;
-  const label=test?'Бесплатный тест до перезагрузки страницы':
+  const label=chosen&&storageUnavailable?'Не удалось сохранить выбор':
+    test?'Бесплатный тест · Выбор сохраняется':
     chosen?'Текущий уровень':'Куплено  ·  Выбран ур. '+active;
-  txt(label,45,476,14,test?gold:acid,'left',462);
+  txt(label,45,476,14,chosen&&storageUnavailable?red:test?gold:acid,'left',462);
   action(LAB.buy,chosen?(test?'ВЫБРАНО ДЛЯ ТЕСТА':'ВЫБРАНО'):'ВЫСТАВИТЬ УРОВЕНЬ   [E]',acid,!chosen,true);
   if(test&&lv>owned+1)txt('Для покупки нужен ур. '+(owned+1),742,532,14,gold,'center',334);
   if(lv===owned+1){

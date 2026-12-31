@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sinister Shenanigans · Beta 0.6 · R66</title>
+<title>Sinister Shenanigans · Beta 0.6 · R66.1</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden;background:#131526;color:#f5eee7;font:16px system-ui,sans-serif}
@@ -83,7 +83,7 @@ async function start(){
   // R58 contains the unchanged compressed audio, sprites and game code.
   // Load the character and animation modules alongside that bundle, without duplicating media.
   const extension=['hooks.json','art.js','slam.js','allies.js','gold.js','guard.js','gait.js','warden.js','void.js','astral.js','senton.js','twin.js','lobby.js','hertz.js','resonance.js'];
-  const files=extension.map(path=>'r66/'+path+'?v=72b2d0f9c0d1');
+  const files=extension.map(path=>'r66/'+path+'?v=1ba7abe06c72');
   const results=await Promise.allSettled([...sizes.map((_,i)=>load(i)),...files.map(async file=>{
     const response=await fetch('./'+file);
     if(!response.ok)throw Error(file+' · HTTP '+response.status);
