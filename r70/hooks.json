@@ -1,5 +1,5 @@
 {
- "4": "<title>Sinister Shenanigans · Beta 0.6 · R70</title>",
+ "4": "<title>Sinister Shenanigans · Beta 0.6 · R70.1</title>",
  "202": "function createShop(g,W,H,perks,randomize,createWinterShop){\nconst winter=createWinterShop(g);",
  "528": "",
  "530": "",
@@ -1934,7 +1934,7 @@
  "27879": "     ",
  "27882": "   }advanceStride(dt,P.moving);",
  "27991": "",
- "28025": "  if(!room?.cel&&!room?.omegaFilm)label('BETA 0.6 · R70',W-12,H-12,12,'#ffcc87','right',FM);",
+ "28025": "  if(!room?.cel&&!room?.omegaFilm)label('BETA 0.6 · R70.1',W-12,H-12,12,'#ffcc87','right',FM);",
  "28052": "const aimColors={hexogold:'#ffcf50',warden:'#baff73',tenn:'#ff857b',senton:'#58e7ff',void:'#d5a5ff',cain:'#ffbc66'};",
  "28057": " switch(P.kind){case 'hexogold':goldKit.sight(q);break;",
  "28059": "  if(P.tw===2){q.min=SENTON_MIN_CHARGE;q.charge=P.chg}",
