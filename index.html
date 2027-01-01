@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sinister Shenanigans · Beta 0.6 · R74</title>
+<title>Sinister Shenanigans · Beta 0.6 · R75</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden;background:#131526;color:#f5eee7;font:16px system-ui,sans-serif}
@@ -85,7 +85,7 @@ async function start(){
   const extension=['hooks.json','art.js','slam.js','allies.js','gold.js','guard.js','gait.js','warden.js','void.js','astral.js','senton.js','twin.js','lobby.js','hertz.js','resonance.js','winter-shop.js','training.js','wasteland.js','abyss.js','lava71.js','tennman.js'];
   const files=extension.map(path=>'r71/'+path+'?v=fa34aff87f6c');
   files.unshift('display-r72.json?v=2c1e3c16a93b');
-  files.unshift('mech-r73.json?v=522a855ec8d9','mech-r73.js?v=175e938607c0');
+  files.unshift('mech-r73.json?v=9b8fe7c4df2f','mech-r73.js?v=4226695f8035');
   const results=await Promise.allSettled([...sizes.map((_,i)=>load(i)),...files.map(async file=>{
     const response=await fetch('./'+file);
     if(!response.ok)throw Error(file+' · HTTP '+response.status);
