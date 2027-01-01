@@ -53,6 +53,9 @@ const mechConsole=(()=>{
 
 // A workshop trial owns its arena, while the workshop and its stock stay intact.
 let mechDock=null;
+// Only the workshop trial uses these values. Levels 1 and 2 keep their skills.
+const MECH_ULT={hitRate:2,heal:20,maxDuration:8};
+function usesMechUlt(){return !!room?.mech&&characterLevel(P.kind)>=3}
 function resetTrialInputs(){
   clearInput();padClear();paused=false;confirmLeave=false;inspectId=null;
   ui.hintSig='';ui.banner=ui.hint=null;shake=flashScreen=0;
@@ -482,7 +485,9 @@ let g;const c=document.createElement('canvas'),W=1400,H=840,{sin,cos,PI,atan2,hy
 const clamp=(v,a=0,b=1)=>max(a,min(b,v)),mix=(a,b,t)=>a+(b-a)*t,wrap=a=>atan2(sin(a),cos(a));
 const ink='#070c1d',white='#effaff',mint='#4bffdf',gold='#ffc369',red='#ff4767',col=['#c18cff','#afff4c','#ff3869'],codes=['М-ВЗС2','М-ЛКЯ3','М-ЛПЕ1'],names=['ВЕЧНАЯ ЗВЕЗДА','ЯРИМ','ЕРРОР'];
 const phases=['ПЕРВЫЙ КОНТАКТ','ПЕРЕХВАТ','ТРОЙНОЙ НАТИСК','ПЕРЕГРУЗКА','ДВОЙНОЙ НАТИСК','ПЕРЕГРУЗКА','ПОСЛЕДНИЙ РУБЕЖ'];
-const L=60,R=1340,U=414,D=749,HP=2000;
+const L=60,R=1340,U=414,D=749;
+const hull=[5000,7500,10000];
+const hpLabel=n=>String(n).replace(/(\d)(\d{3})$/, '$1 $2');
 let state,phase,first,lock,bots,p,time,t=0,events,shots,hits,fx,delay,clock,wave,beat,shake,flash,order,clearTime,ac,mobile=matchMedia('(pointer:coarse)').matches;
 // An audio-clock sequencer keeps percussion on the grid through long frames.
 // Every voice and echo belongs to the same disposable bus, including queued notes.
@@ -644,7 +649,7 @@ function reset(){
  scoreStop();
  ac=AC;mobile=touch.on;state='ready';time=clock=beat=delay=shake=flash=phase=wave=clearTime=0;first=lock=-1;release();
  p={x:700,y:602,cd:0,dash:0,dx:0,dy:-1,inv:0,fire:0,step:0,charge:0,boost:0,vx:0,vy:0};
- bots=names.map((n,i)=>({i,x:250+450*i,y:386,hp:HP,maxHp:HP,cells:[],unleashed:false,active:true,fade:1,stride:0,lean:0,face:-1,run:0,timer:0,charge:0,kick:0,hit:0,fixed:0,move:0,cast:''}));
+ bots=names.map((n,i)=>({i,x:250+450*i,y:386,hp:hull[0],maxHp:hull[0],cells:[],unleashed:false,active:true,fade:1,stride:0,lean:0,face:-1,run:0,timer:0,charge:0,kick:0,hit:0,fixed:0,move:0,cast:''}));
  events=[];shots=[];hits=[];fx=[];order=[]
 }
 function active(){return bots.filter(b=>b.hp>0&&b.active)}
@@ -1234,8 +1239,12 @@ function tickCue(dt,skip=false){
  if(dead&&kind!=='victory'){
   if(cross(1.18)&&!skip)sting('transfer',dead.i);
   if(cross(2.31)){
+   // Keep prior damage as a fraction of hull strength, including on skip.
+   const next=hull[order.length];
    for(let b of active()){
-    b.hp*=2;b.maxHp*=2;b.cells.push(dead.i);
+    b.hp=round(b.hp*next/b.maxHp);
+    b.maxHp=next;
+    b.cells.push(dead.i);
    }
    if(!skip)snd(155,775,.42,.06,'triangle')
   }
@@ -2196,7 +2205,7 @@ function transferShot(s){
  }
  if(u>.65&&u<3.26){
   let z=smooth((u-.65)/.35)*clamp((3.26-u)/.28);
-  caption(700,692,codes[b.i]+'   /   ЯДРО РАЗРУШЕНО',u<2.31?'ПОГЛОЩЕНИЕ ЭНЕРГИИ':'ЗДОРОВЬЕ  ×2     /     МАКС. '+active()[0].maxHp+' ХП',C,z,518)
+  caption(700,692,codes[b.i]+'   /   ЯДРО РАЗРУШЕНО',u<2.31?'ПОГЛОЩЕНИЕ ЭНЕРГИИ':'МАКСИМУМ   '+hpLabel(hull[order.length])+' ХП',C,z,518)
  }
 }
 function wakeShot(s){
@@ -2236,7 +2245,7 @@ function wakeShot(s){
   for(let j=0;j<3;j++)orb(x,y,k*(313+182*j),null,C,4);
   for(let j=0;j<16;j++)at(x,y,j*2.4,()=>{let X=k*(380+j%5*52);path(X,0,X+70,0,white,2)});
   g.restore();
-  caption(700,b.i?253:610,codes[b.i]+'    /    '+b.hp+' ИЗ '+b.maxHp+' ХП','ОГРАНИЧИТЕЛИ СНЯТЫ',C,smooth(k*6)*clamp((1-k)*5))
+  caption(700,b.i?253:610,codes[b.i]+'    /    '+hpLabel(b.hp)+' ИЗ '+hpLabel(b.maxHp)+' ХП','ОГРАНИЧИТЕЛИ СНЯТЫ',C,smooth(k*6)*clamp((1-k)*5))
  }
 }
 function storyFrame(){
@@ -2398,10 +2407,10 @@ function panel(){
     model(b,x,401+sin(t*1.7+i)*5,factor*(hot?1.045:1),true);
     box(x-183,566,366,60,9,hot?C:'#101c32',C,2);
     txt(names[i],x,606,25,hot?ink:white);
-    txt('2 000 ХП',x,658,18,C)
+    txt(hpLabel(b.maxHp)+' ХП',x,658,18,C)
    }
-   txt('Поглощая ядро, оставшиеся машины удваивают здоровье',700,732,23,white);
-   txt('2 000    ›    4 000    ›    8 000 ХП',700,773,26,gold);
+   txt('Каждое поглощённое ядро увеличивает максимум ХП',700,732,23,white);
+   txt(hull.map(hpLabel).join('    ›    ')+' ХП',700,773,26,gold);
    txt(mobile?'Коснись машины, чтобы начать бой':'Выбери машину мышью или нажми 1, 2, 3',700,829,19,'#a1b8dc')
   }else{
    const won=state==='win',C=won?mint:red;
@@ -2521,7 +2530,9 @@ function pauseInfo(txt,r){
  txt('Разряд   /   '+floor(p.charge)+'%',430,392,18,mint);
  txt('Уклоняйся впритирку и наноси урон для зарядки.',430,421,14,'#ccdbf7','left',440);
  txt((mobile?'Нажми «Разряд»':'Нажми '+progressKey('KeyE'))+', чтобы убрать снаряды рядом и усилить урон.',430,445,14,'#ccdbf7','left',440);
- r(429,478,445,1,'#354361');txt('Это испытание не влияет на статистику забегов.',430,500,14,'#9aacca','left',440)
+ r(429,470,445,1,'#354361');
+ if(usesMechUlt())txt('Ульта   /   +'+MECH_ULT.heal+' ХП при входе   •   Заряд от ударов до +'+MECH_ULT.hitRate+' в секунду',430,490,14,'#e2c2ff','left',440);
+ txt('Это испытание не влияет на статистику забегов.',430,usesMechUlt()?515:500,14,'#9aacca','left',440)
 }
 
 // The mech choreography has its own clock and 1400x840 coordinates. The native
@@ -2626,7 +2637,7 @@ function menu(dt){
 function syncSound(){
   if(paused||muted)scoreStop()
 }
-return {reset,start,receive,bounds,update,menu,syncSound,stop:scoreStop,world,overlay,panel,
+return {reset,start,receive,bounds,update,menu,syncSound,stop:scoreStop,world,overlay,panel,canFight,
  get scene(){return p?.scene},
  get cinematic(){return !!(p?.scene||p?.stop||p?.reflect)},
  get charged(){return p?.charge>=100},
