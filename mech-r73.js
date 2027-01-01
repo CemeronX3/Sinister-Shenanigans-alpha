@@ -719,8 +719,9 @@ const titles=[
 function emit(i,x,y,a,s,r=8,life=4,turn=0,bounces=0){
  shots.push({i,x,y,a,s,r,life,turn,bounces,near:false})
 }
-function cast(b,k,solo,link){
- const i=b.i,anger=order.length,rate=1+.09*anger,wait=(solo?.81:.94)/rate,final=phase===6;
+function finalDuel(){return phase===6&&order.length===2}
+function cast(b,k,link){
+ const i=b.i,anger=order.length,rate=1+.09*anger,final=finalDuel(),wait=(final?.81:.94)/rate;
  const dx=p.x-b.x,dy=p.y-b.y,aim=atan2(dy,dx),px=clamp(p.x+p.vx*.18,L+30,R-30),py=clamp(p.y+p.vy*.18,U+30,D-30);
  let x=b.x,y=b.y;
  function add(kind,extra,after=0,duration=.28,warn=wait){
@@ -751,7 +752,7 @@ function cast(b,k,solo,link){
  function rain(center,after,width){
   const lane=(R-L)/9,slot=clamp(floor((center-L)/lane),0,8);
   const lo=clamp(slot-floor(width/2),0,9-width);
-  add('rain',{left:L+lo*lane,right:L+(lo+width)*lane,lane},after,.46,solo?.89:.99)
+  add('rain',{left:L+lo*lane,right:L+(lo+width)*lane,lane},after,.46,final?.89:.99)
  }
  function wall(vertical,gap,half,rev,after=0){
   add('wall',{vertical,gap,half,rev,r:12},after,(vertical?2.06:1.25)/rate,.76)
@@ -766,17 +767,17 @@ function cast(b,k,solo,link){
  }
  if(i===0){
   if(k===0){
-   fan(solo?5:3);
-   if(solo)add('ray',{a:atan2(580-y,px-x),r:24,heavy:true},1.16,.54,.65)
+   fan(final?5:3);
+   if(final)add('ray',{a:atan2(580-y,px-x),r:24,heavy:true},1.16,.54,.65)
   }else if(k===1){
-   for(let j=0;j<(solo?3:1);j++)add('rebound',{x:700,y:204,a:clamp(atan2(py-204,px-700)+j*.16,.58,PI-.58),num:3},.46*j,.11,.6)
-   if(solo)fan(3,1.17)
+   for(let j=0;j<(final?3:1);j++)add('rebound',{x:700,y:204,a:clamp(atan2(py-204,px-700)+j*.16,.58,PI-.58),num:3},.46*j,.11,.6)
+   if(final)fan(3,1.17)
   }else if(k===2){
-   wall(true,Ygap,solo?54:72,sg>0);
-   if(solo)starfall(2,.59)
+   wall(true,Ygap,final?54:72,sg>0);
+   if(final)starfall(2,.59)
   }else if(k===3){
-   starfall(solo?4:2);
-   if(solo)fan(3,1.19)
+   starfall(final?4:2);
+   if(final)fan(3,1.19)
   }else{
    add('gather',{x:700,y:204},0,.08,1.12);
    for(let j=0;j<5;j++)add('star',{x:clamp(px,424,976)+sg*(j-2)*184,y:489+(j%2)*154,num:final?7:5,r:30,a:j*.49},1.07+.115*j,.14,.74);
@@ -791,24 +792,24 @@ function cast(b,k,solo,link){
   }
  }else if(i===1){
   if(k===0){
-   let n=solo?1:2;
+   let n=final?1:2;
    rain(safe,0,n);
-   if(solo)rain(safe+sg*143,1.23,n)
+   if(final)rain(safe+sg*143,1.23,n)
   }else if(k===1){
-   wall(false,safe,solo?60:84,false);
+   wall(false,safe,final?60:84,false);
    for(let j=-1;j<=1;j++){
     let X=clamp(safe+j*213,L+45,R-45);
-    if(!solo&&!j)continue;
+    if(!final&&!j)continue;
     add('vent',{x:X,y:D-14,r:32},.48+.28*(j+1),.23,.69)
    }
   }else if(k===2){
-   b.fixed=time+wait+(solo?1.68:1.28);
-   let speed=sg*(solo?1.18:.87);
-   for(let j=0;j<4;j++)add('ray',{a:aim+.41+j*PI/2,turn:speed,r:10},0,solo?1.65:1.25)
+   b.fixed=time+wait+(final?1.68:1.28);
+   let speed=sg*(final?1.18:.87);
+   for(let j=0;j<4;j++)add('ray',{a:aim+.41+j*PI/2,turn:speed,r:10},0,final?1.65:1.25)
   }else if(k===3){
    let X=clamp(px,L+190,R-190);
-   for(let j=0;j<(solo?2:1);j++)add('forge',{x:X,y:564,a:sg*(.45-j*.96),r:solo?.39:.54},j*.68,1.24,.72);
-   add('vent',{x:X,y:564,r:90,core:true},solo?1.94:1.19,.29,.75)
+   for(let j=0;j<(final?2:1);j++)add('forge',{x:X,y:564,a:sg*(.45-j*.96),r:final?.39:.54},j*.68,1.24,.72);
+   add('vent',{x:X,y:564,r:90,core:true},final?1.94:1.19,.29,.75)
   }else{
    rain(safe,0,2);
    for(let j=-2;j<=2;j++)for(let side of [-1,1])add('cut',{x:safe+j*249,y:575,a:PI/2+.52*side,r:13},1.02+(side>0?.45:0),.21,.88);
@@ -818,23 +819,23 @@ function cast(b,k,solo,link){
   }
  }else{
   if(k===0){
-   const n=solo?2:1;b.fixed=time+.65+.43*(n-1);
-   const u=x+b.face*(solo?78:65),v=y+17;
+   const n=final?2:1;b.fixed=time+.65+.43*(n-1);
+   const u=x+b.face*(final?78:65),v=y+17;
    for(let j=0;j<n;j++)add('scythe',{x:u,y:v,a:atan2(p.y-v,p.x-u)+(j?sg*.38:0),r:26,dist:min(1280,hypot(p.x-u,p.y-v)+124)},.43*j,1.69,.61);
-   if(solo)add('switch',{j:1,sg,r:23},1.08,.67,.71);
+   if(final)add('switch',{j:1,sg,r:23},1.08,.67,.71);
   }else if(k===1){
-   for(let j=0;j<(solo?4:2);j++){
+   for(let j=0;j<(final?4:2);j++){
     let X=clamp(px+sg*(j%2?-1:1)*ceil(j/2)*163,L+36,R-36);
     add('bomb',{x:X,y:clamp(py+sin(j*4.6)*109,U+40,D-40),X:x,Y:y,r:12},j*.39,.26,.88)
    }
   }else if(k===2){
-   for(let j=0;j<(solo?4:3);j++){
+   for(let j=0;j<(final?4:3);j++){
     let Y=j%3===0?py:j%3===1?(py>566?U+68:D-66):570;
     add('ray',{x:j%2?L:R,y:Y,a:j%2?0:PI,r:13},j*.365,.26,.57)
    }
-   if(solo)add('echo',{j:0},1.04,.65,.58);
+   if(final)add('echo',{j:0},1.04,.65,.58);
   }else if(k===3){
-   if(solo)for(let j=0;j<3;j++)add('switch',{j,sg,r:23},j*.59,.65,.69);
+   if(final)for(let j=0;j<3;j++)add('switch',{j,sg,r:23},j*.59,.65,.69);
    else{add('switch',{j:2,sg,r:23},.09,.63,.77);blades(2,.71)}
   }else{
    wall(false,safe,74,false);
@@ -863,21 +864,26 @@ const scores={
  [null,[0,0],[2,.12]],[null,[3,0],[0,.47]],[null,[2,.44],[3,0]],[null,[1,.28],[1,0]]]
 };
 function chooseWave(){
- const team=active(),n=team.length,j=wave++,solo=n===1;
- let key=team.map(b=>b.i).join(''),score=solo?null:scores[key][j%scores[key].length];
+ const team=active(),n=team.length,j=wave++,single=n===1;
+ // Only a double core absorption unlocks finishers and powered-up variants.
+ const final=finalDuel();
+ let key=team.map(b=>b.i).join(''),score=single?null:scores[key][j%scores[key].length];
  let sign=(p.x<290?1:p.x>1110?-1:(j+first)%2?1:-1);
- let link={sign,safe:clamp(p.x+sign*(solo?126:94),L+105,R-105),y:clamp(p.y+(p.y>567?-81:81),U+81,D-81)};
+ let link={sign,safe:clamp(p.x+sign*(final?126:94),L+105,R-105),y:clamp(p.y+(p.y>567?-81:81),U+81,D-81)};
  for(let b of team){
   let seq=[[0,3,1,2],[0,2,1,3],[0,1,2,3]][b.i];
-  let [k,offset]=solo?[seq[j%4],0]:score[b.i];
-  if(solo&&phase>=3){
+  let [k,offset]=single?[seq[j%4],0]:score[b.i];
+  if(final){
     if(b.lastStand)k=j===0?4:[6,5,1,0,3,2][(j-1)%6];
     else k=[5,6,4,1,3,0,2,6,5,3,4,0,1,2][j%14];
   }
-  b.pending={when:time+offset,k,solo,link}
+  b.pending={when:time+offset,k,link}
  }
  const move=team[0].pending.k;
- clock=time+(move>=5?3.34:move===4?4.65:solo?(phase===6?2.13:phase===0?2.86:2.4):n===2?(phase===4?2.62:3.03):3.16);
+ const anvil=move===5&&team[0].i===1;
+ const recovery=anvil?ANVIL.interval+ANVIL.warn+ANVIL.travel+.25:
+   move>=5?3.34:move===4?4.65:single?(final?2.13:phase===0?2.86:2.4):n===2?(phase===4?2.62:3.03):3.16;
+ clock=time+recovery;
 }
 function updateBots(dt){
  let A=bots[1],B=bots[2];
@@ -887,7 +893,7 @@ function updateBots(dt){
  b.fade=clamp(b.fade+dt*(b.active?(i?2.9:time<.87?0:1.33):-2.2));
  if(!i){b.x=700;b.y=326+sin(t*1.65)*3}
  if(!b.active)continue
- if(b.pending&&time>=b.pending.when){let q=b.pending;b.pending=null;cast(b,q.k,q.solo,q.link);snd(280+i*110,530+i*120,.19,.024)}
+ if(b.pending&&time>=b.pending.when){let q=b.pending;b.pending=null;cast(b,q.k,q.link);snd(280+i*110,530+i*120,.19,.024)}
  if(!i)continue;
  const e=actors[i];
  walk(b,i===1?B:A,dt*(e.tennFreeze>0?0:e.hzSlow>0||e.tennSlow>0||e.slowT>0?.55:1));
@@ -1057,14 +1063,23 @@ function walk(b,other,dt){
  }
 }
 
+// The marked impact disk includes the player's hit radius. The two side
+// openings in the shockwave use the same angles on screen and in collision.
+const ANVIL={warn:1,interval:1.55,travel:1.04,radius:95,reach:467,halfWidth:19,gap:PI/6};
+function anvilRadius(q){return ANVIL.radius+q*ANVIL.reach}
+function anvilHits(dx,dy,d,q){
+ const dist=hypot(dx,dy);
+ if(d<.21&&dist<ANVIL.radius)return true;
+ return abs(dy)>dist*sin(ANVIL.gap)&&abs(dist-anvilRadius(q))<ANVIL.halfWidth
+}
 function special(b,k,add,link){
  const x=clamp(p.x+p.vx*.12,L+105,R-105),y=clamp(p.y+p.vy*.12,U+68,D-68),sg=link.sign;
  if(!b.i)return starCast(b,k,add,link);
  if(b.i===1){
   if(k===5){
    // Two landings. Lock each point only when the telegraph opens.
-   b.specialUntil=time+2.58;
-   for(let j=0;j<2;j++)add('anvil',{r:87,j},j*1.38,1.04,.8)
+   b.specialUntil=time+ANVIL.interval+ANVIL.warn+.38;
+   for(let j=0;j<2;j++)add('anvil',{r:ANVIL.radius,j},j*ANVIL.interval,ANVIL.travel,ANVIL.warn)
   }else{
    b.fixed=time+2.84;
    let a=atan2(p.y-571,p.x-700);
@@ -1088,10 +1103,10 @@ function prepareMove(h,b,q){
   h.marked=true;
   if(h.kind==='anvil'){
    h.X=b.x;h.Y=b.y;
-   h.x=clamp(p.x+p.vx*.18,141,1259);h.y=clamp(p.y+p.vy*.17,474,660);
-   b.face=h.x>b.x?1:-1;
-   h.landX=clamp(h.x-b.face*104,128,1272);h.landY=clamp(h.y-74,470,654);
-   h.x=h.landX+b.face*104;h.y=h.landY+74;
+   // Clamp the body independently: the marked point must not shift near walls.
+   h.x=p.x;h.y=p.y;
+   b.face=h.x<L+160?-1:h.x>R-160?1:h.x>b.x?1:-1;
+   h.landX=clamp(h.x-b.face*104,109,1291);h.landY=clamp(h.y-74,479,654);
    snd(96,580,.44,.044,'triangle')
   }
   if(h.kind==='echo'){h.x=p.x;h.y=p.y}
@@ -1126,7 +1141,7 @@ function newDamage(h,b,d,q){
   break
  }
  case 'anvil':
-  if((d<.21&&dist<h.r+8)||abs(dist-(h.r+q*467))<19)hurt(21);
+  if(anvilHits(dx,dy,d,q))hurt(21);
   break;
  case 'switch':{
   let v=.5-.5*cos(q*PI);
@@ -1775,6 +1790,57 @@ function gate(x,y,a,C,size){
   }
  })
 }
+// The orange impact is solid. Mint chevrons point through the open sides.
+function anvilFX(h,w,z,q){
+ const {x,y,r}=h,orange='#ff8935',gap=ANVIL.gap;
+ const wave=anvilRadius(q),width=ANVIL.halfWidth;
+ at(x,y,0,()=>{
+  if(w){
+   orb(0,0,r,'#ff742537',orange,3);
+   orb(0,0,r+52*(1-z),null,'#ffdc80',2);
+   for(let a of [PI/2,-PI/2])at(0,0,a,()=>{
+    for(let j=-1;j<=1;j++)at(0,0,j*.61,()=>poly('M93 -9L80 0L93 9',null,white,3))
+   });
+  }else{
+   if(q<.21)orb(0,0,r,'#ff872992','#ffcd54',3);
+   if(q<.22)glow(0,0,125,'#ff7d2bef');
+   if(q<.72)lavaSpray(0,0,77,q/.72,34)
+  }
+  for(let side of [1,-1])at(0,0,side===1?0:PI,()=>{
+   // Mirror the sectors above and below the horizontal escape routes.
+   g.save();g.beginPath();g.moveTo(0,0);g.arc(0,0,wave+width+2,gap,PI-gap);g.closePath();g.clip();
+   if(!w){
+    for(let j=1;j<12;j++){
+     const a=gap+j*(PI-2*gap)/12,m=wave-9,spike=8+5*sin(j*7+q*16);
+     path(m*cos(a),m*sin(a),(m-spike)*cos(a),(m-spike)*sin(a),'#ffe183',3);
+     if(j%2)at(0,0,a,()=>poly('M0 0L'+(wave*.35)+' 6l18 -13L'+wave+' 0',null,'#ff943a69',3))
+    }
+    for(let [size,c] of [[2*width,'#ff744147'],[18,'#ff6617'],[8,'#ffdd58'],[3,white]])orb(0,0,wave,null,c,size)
+   }
+   g.restore();
+   // Fade guidance before the next target is marked. Damage arcs stay visible.
+   const guidance=w?1:clamp((ANVIL.interval-ANVIL.warn-q*ANVIL.travel)/.17);
+   if(!guidance)return;
+   g.globalAlpha*=guidance;
+   const roomAhead=side>0?R-x:x-L;
+   if(roomAhead<r+22)return;
+   const from=w?r+7:max(r+7,wave-84),to=min(roomAhead-9,w?224:wave+54);
+   if(to<=from)return;
+
+   for(let sign of [-1,1])at(0,0,sign*gap,()=>{
+    path(from,0,to,0,ink,6);path(from,0,to,0,mint,2.5)
+   });
+   const center=w?r+34+12*sin(z*PI*4):wave;
+   if(center+22<roomAhead){
+    at(center,0,0,()=>{
+     glow(0,0,45,'#36ffde58',27);
+     for(const c of [ink,mint])poly('M-11 -12L0 0L-11 12M4 -12L15 0L4 12',null,c,c===ink?9:4)
+    })
+   }
+  })
+ })
+}
+
 function bossHazard(h,w,z,q){
  const {x,y,a,r,kind:k}=h,C=col[h.i],blue='#46faff',fire='#ff952f';
  if(k==='rain'){
@@ -1803,22 +1869,7 @@ function bossHazard(h,w,z,q){
   for(let X of [left,right]){path(X,U-10,X,D+5,ink,6);path(X,U-10,X,D+5,mint,3)}
   at((left+right)/2,U+27,0,()=>poly('M-18 -8L0 3L18 -8M-18 4L0 15L18 4',null,mint,4))
  }else if(k==='anvil'){
-  if(w){
-   orb(x,y,r,'#ff812532',fire,3);orb(x,y,r+57*(1-z),null,C,3);
-   for(let j=0;j<8;j++)at(x,y,j*PI/4,()=>poly('M93 -8L79 0L93 8',null,white,3))
-  }else{
-   let R=r+q*467;
-   if(q<.22)glow(x,y,137,'#ff7d2bef');
-   if(q<.72)lavaSpray(x,y,86,q/.72,34);
-   for(let j=0;j<27;j++){
-    const a=j*2.39996,h=7+5*sin(j*7+q*16),r=R-9;
-    path(x+r*cos(a),y+r*sin(a),x+(r-h)*cos(a),y+(r-h)*sin(a),'#ffe183',3)
-   }
-   for(let j=0;j<16;j++)at(x,y,j*PI/8,()=>{
-    poly('M0 0L'+(R*.35)+' 6l18 -13L'+R+' 0',null,'#ff943a69',3)
-   });
-   for(let [width,cl] of [[31,'#ff744139'],[18,'#ff6617'],[8,'#ffdd58'],[3,white]])orb(x,y,R,null,cl,width)
-  }
+  anvilFX(h,w,z,q);
  }else if(k==='court'){
   at(x,y,a,()=>{
    for(let i=0;i<6;i++)at(0,0,i*PI/3,()=>{
