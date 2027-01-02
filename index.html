@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sinister Shenanigans · Beta 0.6 · R80</title>
+<title>Sinister Shenanigans · Beta 0.6 · R81</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden;background:#131526;color:#f5eee7;font:16px system-ui,sans-serif}
@@ -84,10 +84,10 @@ async function start(){
   // Load the character and animation modules alongside that bundle, without duplicating media.
   const extension=['hooks.json','art.js','slam.js','allies.js','gold.js','guard.js','gait.js','warden.js','void.js','astral.js','senton.js','twin.js','lobby.js','hertz.js','resonance.js','winter-shop.js','training.js','wasteland.js','abyss.js','lava71.js','tennman.js'];
   const files=extension.map(path=>'r71/'+path+'?v=fa34aff87f6c');
-  files.push('r80/score.js?v=140be80af0c7');
+  files.push('r81/score.js?v=cd7818e3f026');
   files.unshift('display-r72.json?v=2c1e3c16a93b');
   files.unshift('mech-r73.json?v=46565d8a3ba9','r80/trial.js?v=498d50515749');
-  files.unshift('r80/hooks.json?v=6b181c4ae785','r80/journal.js?v=d39b7dd510e6','r79/pilot.js?v=cc55b77b0cf2');
+  files.unshift('r81/hooks.json?v=3c84a1ad0bcd','r81/journal.js?v=b71c25448dc3','r79/pilot.js?v=cc55b77b0cf2');
   const results=await Promise.allSettled([...sizes.map((_,i)=>load(i)),...files.map(async file=>{
     const response=await fetch('./'+file);
     if(!response.ok)throw Error(file+' · HTTP '+response.status);
@@ -96,7 +96,7 @@ async function start(){
   const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;
   stage='Распаковка';statusLabel.textContent=stage+'…';await wait(50);
   const source=await parts[4].text();
-  const [patch80,journal,pilot,trialHooks,trial,display,hooks,...modules]=results.slice(sizes.length).map(r=>r.value);
+  const [patch81,journal,pilot,trialHooks,trial,display,hooks,...modules]=results.slice(sizes.length).map(r=>r.value);
   const packed=source.split("atob('")[1].split("'")[0];
   const binary=atob(packed);
   const bytes=new Uint8Array(binary.length);
@@ -112,7 +112,7 @@ async function start(){
   stage='Запуск';progress.value=downloadSize;statusLabel.textContent=stage+'…';await wait(60);
   const lines=(await game.text()).split('\n');
   if(lines[35004]!=='toLobby();')throw Error('Версия движка');
-  for(const [line,updated] of Object.entries({...JSON.parse(hooks),...JSON.parse(display),...JSON.parse(trialHooks),...JSON.parse(patch80)}))lines[line-1]=updated;
+  for(const [line,updated] of Object.entries({...JSON.parse(hooks),...JSON.parse(display),...JSON.parse(trialHooks),...JSON.parse(patch81)}))lines[line-1]=updated;
   lines[35004]=modules.join('\n')+'\n'+trial+'\n'+journal+'\n'+pilot+'\n'+'\n'+lines[35004];
   const html=lines.join('\n');
   document.open();document.write(html);document.close()
