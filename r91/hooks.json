@@ -1,0 +1,14 @@
+{
+ "4": "<title>Sinister Shenanigans · Beta 0.6 · R91</title>",
+ "1035": "  if(teslaRestart.hotkey(e))return;\n  const code=actionForKey(e.code);",
+ "20036": " if(raw.teslaUndo!=null){p.teslaUndo=teslaRestart.readCopy(raw.teslaUndo);ensure(p.teslaUndo)}\n if(raw.beforeReset&&allowReset)p.beforeReset=profileFromFile(raw.beforeReset,false);",
+ "20092": "function updSettings(){\n  if(mouse.clicked&&hit(teslaRestart.button)){teslaRestart.request();return}",
+ "20137": "  btn(SB.reset,save.beforeReset?'ВЕРНУТЬ ВСЁ':'СБРОСИТЬ ВСЁ',save.beforeReset?C.acid:C.red,!run);",
+ "20139": "  teslaRestart.settings();",
+ "20140": "",
+ "27053": "    const teslaHint=teslaRestart.hint();\n    if(teslaHint)bridge().txt(teslaHint,164,37,12,'#72fce3','left',429);\n    else label(levels?(lvPreview?'Просмотр уровня '+lvPreview+' · [0] сбросить':'[1] [2] [3]  Просмотр уровня персонажа'):'Подойди к станции, порталу или персонажу',164,41,11,lvPreview&&levels?C.acid:'#99a6c5','left',FM)",
+ "27987": "  syncPause();\n  if(state==='teslaConfirm')return teslaRestart.input();",
+ "28025": "  if(!room?.mech&&!room?.cel&&!room?.omegaFilm)label('BETA 0.6 · R91',W-12,H-12,12,'#ffcc87','right',FM);",
+ "28306": "    label('НАЖМИ, ЧТОБЫ ИГРАТЬ',W/2,330,18,C.acid);\n    label(teslaRestart.hint(),W/2,379,16,'#72fce3');",
+ "28308": "  if(state==='settings')drawSettings();\n  if(state==='teslaConfirm')teslaRestart.draw();"
+}
