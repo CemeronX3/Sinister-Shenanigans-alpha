@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sinister Shenanigans · Beta 0.6 · R78</title>
+<title>Sinister Shenanigans · Beta 0.6 · R79</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden;background:#131526;color:#f5eee7;font:16px system-ui,sans-serif}
@@ -85,8 +85,8 @@ async function start(){
   const extension=['hooks.json','art.js','slam.js','allies.js','gold.js','guard.js','gait.js','warden.js','void.js','astral.js','senton.js','twin.js','lobby.js','hertz.js','resonance.js','winter-shop.js','training.js','wasteland.js','abyss.js','lava71.js','tennman.js'];
   const files=extension.map(path=>'r71/'+path+'?v=fa34aff87f6c');
   files.unshift('display-r72.json?v=2c1e3c16a93b');
-  files.unshift('mech-r73.json?v=46565d8a3ba9','r78/trial.js?v=1c9c787df807');
-  files.unshift('r78/hooks.json?v=53bd8e8ac570','r78/journal.js?v=003ae073e2c9','r78/pilot.js?v=d141dc1253f1');
+  files.unshift('mech-r73.json?v=46565d8a3ba9','r79/trial.js?v=939c9bca3362');
+  files.unshift('r79/hooks.json?v=169baf8de208','r79/journal.js?v=59cb220baeb7','r79/pilot.js?v=cc55b77b0cf2');
   const results=await Promise.allSettled([...sizes.map((_,i)=>load(i)),...files.map(async file=>{
     const response=await fetch('./'+file);
     if(!response.ok)throw Error(file+' · HTTP '+response.status);
@@ -95,7 +95,7 @@ async function start(){
   const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;
   stage='Распаковка';statusLabel.textContent=stage+'…';await wait(50);
   const source=await parts[4].text();
-  const [patch78,journal,pilot,trialHooks,trial,display,hooks,...modules]=results.slice(sizes.length).map(r=>r.value);
+  const [patch79,journal,pilot,trialHooks,trial,display,hooks,...modules]=results.slice(sizes.length).map(r=>r.value);
   const packed=source.split("atob('")[1].split("'")[0];
   const binary=atob(packed);
   const bytes=new Uint8Array(binary.length);
@@ -111,7 +111,7 @@ async function start(){
   stage='Запуск';progress.value=downloadSize;statusLabel.textContent=stage+'…';await wait(60);
   const lines=(await game.text()).split('\n');
   if(lines[35004]!=='toLobby();')throw Error('Версия движка');
-  for(const [line,updated] of Object.entries({...JSON.parse(hooks),...JSON.parse(display),...JSON.parse(trialHooks),...JSON.parse(patch78)}))lines[line-1]=updated;
+  for(const [line,updated] of Object.entries({...JSON.parse(hooks),...JSON.parse(display),...JSON.parse(trialHooks),...JSON.parse(patch79)}))lines[line-1]=updated;
   lines[35004]=modules.join('\n')+'\n'+trial+'\n'+journal+'\n'+pilot+'\n'+'\n'+lines[35004];
   const html=lines.join('\n');
   document.open();document.write(html);document.close()
