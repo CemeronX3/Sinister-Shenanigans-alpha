@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sinister Shenanigans · Beta 0.6 · R82</title>
+<title>Sinister Shenanigans · Beta 0.6 · R83</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden;background:#131526;color:#f5eee7;font:16px system-ui,sans-serif}
@@ -87,7 +87,7 @@ async function start(){
   files.push('r81/score.js?v=cd7818e3f026');
   files.unshift('display-r72.json?v=2c1e3c16a93b');
   files.unshift('mech-r73.json?v=46565d8a3ba9','r80/trial.js?v=498d50515749');
-  files.unshift('r82/hooks.json?v=a0853374216c','r82/journal.js?v=14148d90e2d8','r79/pilot.js?v=cc55b77b0cf2');
+  files.unshift('r83/hooks.json?v=f37c11d72713','r82/journal.js?v=14148d90e2d8','r79/pilot.js?v=cc55b77b0cf2');
   const results=await Promise.allSettled([...sizes.map((_,i)=>load(i)),...files.map(async file=>{
     const response=await fetch('./'+file);
     if(!response.ok)throw Error(file+' · HTTP '+response.status);
@@ -96,7 +96,7 @@ async function start(){
   const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;
   stage='Распаковка';statusLabel.textContent=stage+'…';await wait(50);
   const source=await parts[4].text();
-  const [patch82,journal,pilot,trialHooks,trial,display,hooks,...modules]=results.slice(sizes.length).map(r=>r.value);
+  const [patch83,journal,pilot,trialHooks,trial,display,hooks,...modules]=results.slice(sizes.length).map(r=>r.value);
   const packed=source.split("atob('")[1].split("'")[0];
   const binary=atob(packed);
   const bytes=new Uint8Array(binary.length);
@@ -112,7 +112,7 @@ async function start(){
   stage='Запуск';progress.value=downloadSize;statusLabel.textContent=stage+'…';await wait(60);
   const lines=(await game.text()).split('\n');
   if(lines[35004]!=='toLobby();')throw Error('Версия движка');
-  for(const [line,updated] of Object.entries({...JSON.parse(hooks),...JSON.parse(display),...JSON.parse(trialHooks),...JSON.parse(patch82)}))lines[line-1]=updated;
+  for(const [line,updated] of Object.entries({...JSON.parse(hooks),...JSON.parse(display),...JSON.parse(trialHooks),...JSON.parse(patch83)}))lines[line-1]=updated;
   lines[35004]=modules.join('\n')+'\n'+trial+'\n'+journal+'\n'+pilot+'\n'+'\n'+lines[35004];
   const html=lines.join('\n');
   document.open();document.write(html);document.close()
