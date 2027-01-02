@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070f20">
+<title>Глубоководье · Бестиарий · Sinister Shenanigans</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#73ffe3;--ink:#07142a;--rim:#32516a;--txt:#f0f8ff}
+body{margin:0;min-height:100vh;display:grid;align-items:center;background:radial-gradient(ellipse at 54% 0,#14395a55,transparent 70%),#060c19;color:var(--txt);font:16px system-ui,sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,#74abff09 1px,transparent 1px),linear-gradient(#74abff09 1px,transparent 1px);background-size:54px 54px}
+main{position:relative;width:min(1180px,93vw);margin:22px auto}
+header,.bar,nav,.row,#stances,.stamp,a,button{display:flex;align-items:center}
+header,.bar,.row{justify-content:space-between}
+header{margin:0 0 18px}
+.stamp{gap:14px}
+.stamp svg{width:48px;filter:drop-shadow(0 0 8px #22dede4d)}
+small,.eyebrow,.n{font:700 12px ui-monospace,Consolas,monospace;letter-spacing:.14em;color:#98b9d7}
+small{font-size:11px;color:var(--a)}
+h1,h2{margin:0;text-transform:uppercase;font-family:"Arial Black",Arial,sans-serif;font-weight:1000;letter-spacing:-.04em}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.14;font-style:italic}
+button,a{font:inherit;font-size:14px;font-weight:750;cursor:pointer;justify-content:center;gap:9px;background:#101d33;border:1px solid var(--rim);padding:10px 15px;border-radius:6px;color:#dfedff;text-decoration:none}
+button:hover,a:hover{color:white;border-color:#87cbdd;background:#1a3450}
+:focus-visible{outline:3px solid #ffcf74;outline-offset:3px}
+a svg,button svg{width:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stage{overflow:hidden;border:1px solid #396481;border-radius:14px;background:#0b172a;box-shadow:0 18px 44px #0004}
+#ocean{width:100%;display:block;aspect-ratio:1100/448}
+.view{position:relative}
+.view:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#061025f7,#07152aea 22%,#0c182e58 42%,transparent 59%);pointer-events:none}
+.desc{position:absolute;top:0;left:0;bottom:0;width:38%;padding-left:4%;display:flex;justify-content:center;align-items:flex-start;flex-direction:column;z-index:1}
+.eyebrow{display:flex;align-items:center;gap:10px;color:var(--a)}
+.eyebrow:before{content:"";width:24px;height:2px;background:currentColor}
+h2{font-size:clamp(27px,4vw,54px);line-height:1.04;margin:16px 0 25px;text-wrap:balance}
+h2.long{font-size:clamp(24px,3.2vw,42px)}
+#stances{gap:8px;flex-wrap:wrap}
+#stances button{background:#0a1a2be8;color:#b8d2ef;border-color:#54768f;padding:8px 13px}
+#stances [aria-pressed=true],#slow[aria-pressed=true]{background:var(--a);color:#07202c;border-color:var(--a)}
+p{font-size:clamp(14px,1.45vw,18px);line-height:1.5;margin:16px 0 0;color:#d1e4f5;max-width:335px;min-height:4.5em;text-wrap:pretty}
+.bar{gap:14px;position:relative;padding:12px 18px;background:#0c182b;border-top:1px solid #2a435c}
+.bar button{min-width:42px;min-height:38px;padding:8px 11px}
+#toggle{color:var(--a)}
+input{flex:1;min-width:0;width:100%;margin:0;accent-color:var(--a);cursor:pointer}
+#counter{min-width:104px;text-align:center;font:13px monospace;color:#b3d0ee}
+nav{gap:12px;margin-top:17px}
+nav button{position:relative;flex:1;flex-direction:column;gap:4px;padding:7px 3px 14px;background:radial-gradient(ellipse at 48% 85%,#18456485,transparent 84%),#0c192e;min-width:0;box-shadow:0 7px 22px #0003}
+nav button[aria-pressed=true]{color:var(--a);border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a),0 0 22px #61ffe215;background:radial-gradient(ellipse at 50% 39%,#28717566,transparent 85%),#0e2637}
+nav canvas{display:block;width:100%;height:auto;aspect-ratio:200/96}
+nav .n{position:absolute;top:10px;left:10px;letter-spacing:.03em;font-size:11px}
+nav button[aria-pressed=true] .n{color:var(--a)}
+nav b{font-size:clamp(12px,1.28vw,16px)}
+@media(max-width:840px){
+ .desc{width:41%}h2{margin:12px 0 17px}p{margin-top:11px}
+ #stances button{padding:7px 9px;font-size:13px}nav{gap:7px}nav .n{display:none}
+}
+@media(max-width:710px){
+ body{align-items:start}main{max-width:550px;width:94vw;margin:14px auto}header{margin:0 0 13px}
+ .stamp svg{width:30px}.stamp{gap:7px}small{font-size:9px}h1{font-size:clamp(16px,5.35vw,25px)}a{padding:8px;font-size:12px;gap:4px}
+ .view:after{display:none}#ocean{aspect-ratio:740/448}
+ .desc{background:linear-gradient(180deg,#0c2037,#0d192c);width:100%;padding:15px 16px 8px;position:static}
+ h2,h2.long{font-size:22px;margin:4px 0 12px}.eyebrow{font-size:10px}.eyebrow:before{width:16px}
+ p{font-size:14px;max-width:none;min-height:3em;margin-top:9px}
+ .bar{padding:9px;gap:8px}.bar button{min-width:34px;padding:7px;min-height:34px}#counter{display:none}
+ nav{gap:5px;margin-top:12px}nav button{padding:1px 0 7px}nav canvas{aspect-ratio:1.55;object-fit:contain}
+ nav b{font-size:clamp(9px,2.45vw,12px)}
+}
+
+#stances button{padding:8px 11px}
+@media(max-width:900px){#stances{gap:5px}#stances button{padding:7px 8px}}
+@media(max-width:710px){
+ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+ nav b{font-size:12px}nav canvas{height:59px;aspect-ratio:auto;object-fit:contain}
+ nav button{padding:4px 3px 9px}nav .n{display:block;top:5px;left:6px;font-size:9px}
+}
+</style></head>
+<body><main>
+<header><div class="stamp">
+<svg viewBox="0 0 50 54" fill="none" stroke="#73ffe3" stroke-width="2" aria-hidden="true"><path d="M25 2L47 15V39L25 52L3 39V15Z" fill="#103448"/><path d="M25 10V43M12 18L17 30L25 35L33 30L38 18M8 25L12 16L19 22M18 17L25 8L32 17M31 22L38 16L42 25" stroke-width="3"/></svg>
+<div><small>SINISTER SHENANIGANS · R90</small><h1>Глубоководье</h1></div></div>
+<a href="../?v=r90">В игру <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M13 5L20 12L13 19"/></svg></a></header>
+<section class="stage" aria-label="Демонстрация атаки">
+<div class="view"><canvas id="ocean" width="2200" height="896" aria-label="Анимация врага"></canvas>
+<div class="desc"><div class="eyebrow" id="number"></div><h2 id="name"></h2><div id="stances"></div><p id="tip" aria-live="polite"></p></div></div>
+<div class="bar">
+<button id="toggle" aria-label="Пауза"></button>
+<button id="again" title="Сначала" aria-label="Сначала"><svg viewBox="0 0 24 24"><path d="M4 11A8 8 0 1 1 6 18M4 5V11H10"/></svg></button>
+<input type="range" min="0" max="1000" value="0" id="seek" aria-label="Кадр атаки"><span id="counter"></span>
+<button id="slow" aria-label="Замедлить вдвое" aria-pressed="false">0,5×</button>
+</div></section>
+<nav id="roster" aria-label="Враги Глубоководья"></nav>
+</main>
+<script>
+'use strict';
+// An isolated viewer for the same art and attack routines. No player save or run is opened.
+const C={green:'#9df03c',red:'#ff4a3a',deep:'#3fd6c2',ember:'#ff7a1a',lav:'#b9a6e8'};
+const run={zone:3,level:3},room={kind:'combat',rocks:[],props:[],solids:[]},PDEF={scallop:{r:13}};
+const A={x:-185,y:-100,w:370,h:200},P={x:72,y:0,r:12};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>(a+b)*.5;
+let shots=[],bits=[],shake=0,time=0;
+function eShoot(x,y,a,speed,dmg,c,r,life=2){shots.push({x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,c,r,life})}
+function collideRocks(e){e.x=clamp(e.x,A.x+e.r,A.x+A.w-e.r);e.y=clamp(e.y,A.y+e.r,A.y+A.h-e.r)}
+function tennClearShot(){return true}
+function sfx(){}
+function text(){}
+function meleeHit(){mark=.22}
+function shotDistance(x,y,X,Y,px,py){
+ const dx=X-x,dy=Y-y,u=clamp(((px-x)*dx+(py-y)*dy)/(dx*dx+dy*dy||1),0,1);
+ return Math.hypot(x+dx*u-px,y+dy*u-py)
+}
+function burst(x,y,palette,n,speed,size,life){
+ for(let i=0;i<n;i++){
+   const t=i*2.4,f=(i%5+3)*.1*speed;
+   bits.push({x,y,vx:Math.cos(t)*f,vy:Math.sin(t)*f,life,max:life,c:palette[i%palette.length],r:size*(.32+i%3*.15)})
+ }
+}
+</script>
+<script src="../r86/lands.js?v=d027300c87f7"></script>
+<script src="../r86/scenery.js?v=157751930750"></script>
+<script src="../r87/shots.js?v=302b91477b1b"></script>
+<script src="../r88/tide.js?v=97055c039fc1"></script>
+<script src="../r88/depths.js?v=0b8b7d7cf45a"></script>
+<script src="./zombie.js?v=10eef3698798"></script>
+<script>
+function drawSharkWake(g,t,speed){
+  g.save();g.strokeStyle='#a1dbed';g.lineWidth=1.4;g.lineCap='round';
+  for(let i=0;i<6;i++){
+    const k=(t*4+i*.17)%1,x=-54-k*35,y=(i-2.5)*7;
+    g.globalAlpha=speed*(1-k)*.64;g.beginPath();
+    g.moveTo(x,y);g.quadraticCurveTo(x-15,y*1.18,x-22-k*16,y*1.35);g.stroke();
+    g.beginPath();g.ellipse(x-9,y*1.25,1.7+k,1.2+k*.7,0,0,Math.PI*2);g.stroke();
+  }
+  g.restore();
+}
+const $=id=>document.getElementById(id);
+const roster=[
+ ['shark','Акула','Акула',26,62,[
+  ['Рывок','Акула раскрывает пасть и бросается по отмеченной полосе. Шагни в сторону или укройся за скалой.',2.75],
+  ['Водоворот','После рывка акула закручивает воду под тобой. Выйди из круга до всплеска.',3.05]]],
+ ['crystalcrab','Кристальный краб','Краб',24,58,[
+  ['Залп','Сначала вылетают два боковых осколка. Через четверть секунды в центр летит третий.',2.72],
+  ['Клешни','Краб поднимает клешни и бьёт вокруг себя. Отойди за границу круга.',2.34]]],
+ ['tentacle','Щупальце','Щупальце',22,0,[
+  ['Хлёст','Щупальце сворачивается и бьёт вдоль полосы. На дальней дистанции с кончика слетает чернильный шип.',2.94]]],
+ ['eidalon','Змий Эйдалона','Змий',16,165,[
+  ['Из глубины','За рябью следует бросок из воды. Пропусти голову мимо и следи за изгибами тела — хвост тоже наносит урон.',4.68]]],
+ ['scallop','Водолазный мимик','Мимик',15,310,[
+  ['Засада','Мимик прячется в старом шлеме. Когда он присядет перед прыжком, сместись в сторону от метки.',3.18]]],
+ ['eidalonZombie','Эйдалон-зомби','Эйдалон',20,62,[
+  ['Походка','За решёткой шлема горит один синий глаз. Эйдалон волочит ногу, а вместо левой кисти у него трёхзубый гарпун.',4.65],
+  ['Гарпун','Глаз вспыхивает лаймовым, и зомби поднимает гарпун. Уйди с линии выстрела. На обратном пути гарпун безопасен.',2.96],
+  ['Взмах','Вблизи зомби бьёт тремя лезвиями по дуге. Шагни за его спину или выйди за край сектора.',2.29]]]
+];
+const cv=$('ocean'),g=cv.getContext('2d'),bg=document.createElement('canvas');
+bg.width=2200;bg.height=1040;const b=bg.getContext('2d');b.scale(2,2);b.translate(64,0);
+lands86.sky(b,-64,0,1100,520,3,'combat');
+const mobile=matchMedia('(max-width:710px)');
+let index=0,skill=0,paused=matchMedia('(prefers-reduced-motion:reduce)').matches,slowed=false,age=0,duration=0,mark=0,actor,dragging=false;
+function unit(i){
+ const [type,,,r,spd]=roster[i];
+ return {type,spd,r,x:0,y:0,hp:100,maxHp:100,t:0,cd:.97,cd2:1,atk:null,alive:true,seed:.8,state:'move',ang:0,face:1,st:0,open:0,flash:0,hidden:false,slowT:0}
+}
+function reset(){
+ age=mark=time=0;shots=[];bits=[];shake=0;
+ actor=unit(index);const e=actor;
+ room.rocks.length=0;A.w=370;P.x=65;P.y=0;duration=roster[index][5][skill][2];
+ switch(e.type){
+  case 'eidalonZombie':
+   e.x=[24,115,35][skill];e.y=[0,7,1][skill];e.facing89=1;e.dmg=19;
+   P.x=[-150,-83,-22][skill];P.y=skill===1?9:0;
+   e.cd=skill===0?100:.89;break;
+  case 'shark':e.x=-78;e.y=4;e.nextVortex=!!skill;if(!skill)room.rocks.push({x:125,y:-100,w:5,h:200});P.x=71;e.swim88=-.05;break;
+  case 'crystalcrab':e.x=skill?-27:-100;e.y=10;e.cd2=skill?6:.96;e.cd=skill?.97:5;P.x=skill?38:96;P.y=4;break;
+  case 'tentacle':e.x=-72;e.y=41;P.x=146;P.y=-3;break;
+  case 'eidalon':e.x=-115;e.y=10;e.st=.27;e.hidden=true;e.state='under';e.segs=Array.from({length:16},()=>({x:e.x,y:e.y}));P.x=66;P.y=12;break;
+  case 'scallop':e.x=-58;e.state='dormant';P.x=70;break
+ }
+}
+function step(dt){
+ const e=actor;
+ age+=dt;time+=dt;e.t+=dt;mark=Math.max(0,mark-dt);
+ if(e.type==='scallop')P.x=Math.max(24,115-114*age);
+ if(e.type==='eidalon'&&age>2.18){P.x=66-112*Math.min(1,age-2.18);P.y=12-42*Math.sin(Math.min(1,(age-2.18)/1.5)*Math.PI)}
+ const d=Math.hypot(e.x-P.x,e.y-P.y);e.face=P.x<e.x?-1:1;
+ if(e.type==='eidalonZombie'){
+   if(skill===0){
+     const z=Math.min(1,Math.max(0,(age-1.05)/1.92));
+     e.x=24-54*(.5-.5*Math.cos(z*Math.PI));
+     e.stride89=(24-e.x)*Math.PI/20;e.limp89=Math.min(1,4*Math.sin(z*Math.PI));
+     e.t=age+.45;
+   }else zombie89.update(e,dt,e.spd,d,P)
+ }else tide88.update(e,dt,e.spd,d,P);
+ for(const p of shots.concat(bits)){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+ for(const s of shots)if(Math.hypot(s.x-P.x,s.y-P.y)<s.r+8){mark=.22;s.life=0}
+ shots=shots.filter(s=>s.life>0);bits=bits.filter(s=>s.life>0);
+}
+function move(dt){while(dt>1e-8){const h=Math.min(dt,1/120);step(h);dt-=h}}
+function show(){
+ const w=mobile.matches?740:1100;
+ if(cv.width!==w*2)cv.width=w*2;
+ g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,448);
+ g.drawImage(bg,0,0,bg.width,896,0,0,w,448);
+ g.fillStyle='#071c3855';g.fillRect(0,0,w,448);
+ g.save();g.translate(w===740?370:730,237);
+ const light=g.createRadialGradient(0,-20,15,0,0,390);
+ light.addColorStop(0,'#43acc386');light.addColorStop(1,'#2f98bb00');
+ g.fillStyle=light;g.fillRect(-380,-270,760,520);
+ for(let i=0;i<42;i++){
+  const x=Math.sin(i*122)*360+9*Math.sin(time*1.4+i),y=240-((i*117.3+time*17)%490);
+  g.strokeStyle=i%3?'#b6fff832':'#9af2ff70';g.lineWidth=1.2;
+  g.beginPath();g.arc(x,y,1+(i%4)*.7,0,Math.PI*2);g.stroke()
+ }
+ const newFoe=index===5;
+ const zoom=[2.08,2.1,1.89,2.01,3.45,[4.08,2.23,2.72][skill]][index];
+ if(newFoe)g.translate(0,[78,34,20][skill]);
+ g.scale(zoom,zoom);
+ if(newFoe)zombie89.signals(g,[actor]);else depths86.signals(g,[actor]);
+ // A hollow target stands in for the player.
+ if(!newFoe||skill){g.save();g.translate(P.x,P.y);
+ g.strokeStyle=mark?'#ff845e':'#c6fffa9c';g.lineWidth=1.08;g.lineCap='round';
+ for(let i=0;i<4;i++){
+   g.rotate(Math.PI*.5);g.beginPath();g.arc(0,0,9+mark*22,.22,1.35);g.moveTo(6,0);g.lineTo(13,0);g.stroke()
+ }
+ g.restore()}
+ if(newFoe)zombie89.draw(g,actor);else depths86(g,actor,3);
+ for(const s of shots)ordnance87.enemy(g,s,3);
+ for(const p of bits){g.globalAlpha=p.life/p.max;g.fillStyle=p.c;g.fillRect(p.x,p.y,p.r,p.r)}
+ g.restore();
+ $('counter').textContent=age.toFixed(1).replace('.',',')+' / '+duration.toFixed(1).replace('.',',')+' с';
+ if(!dragging)$('seek').value=Math.round(1000*age/duration)
+}
+function choose(i,j=0){
+ index=i;skill=j;const entry=roster[i],h=$('name');
+ $('number').textContent='БЕСТИАРИЙ   /   0'+(i+1)+' ИЗ 0'+roster.length;
+ h.textContent=entry[1];h.classList.toggle('long',entry[1].length>11);
+ $('tip').textContent=entry[5][j][1];
+ $('stances').replaceChildren(...entry[5].map(([title],k)=>{
+   const btn=document.createElement('button');btn.textContent=title;
+   btn.setAttribute('aria-pressed',k===j);btn.onclick=()=>choose(i,k);return btn
+ }));
+ Array.from($('roster').children).forEach((btn,k)=>btn.setAttribute('aria-pressed',k===i));
+ reset();show()
+}
+roster.forEach((item,i)=>{
+ const btn=document.createElement('button'),thumb=document.createElement('canvas');
+ thumb.width=400;thumb.height=192;
+ const e=unit(i),z=[1.1,.96,.77,1.03,1.19,.94][i]*2;
+ e.t=.48;
+ if(i===3){e.x=45;e.state='surface';e.segs=Array.from({length:11},(_,k)=>({x:36-9*k,y:14*Math.sin((k+1)*.49)}))}
+ if(i===4){e.state='aim';e.st=.32;e.open=.87}
+ const q=thumb.getContext('2d');q.translate(204,i===2?154:i===4?119:i===5?137:104);q.scale(z,z);
+ if(i===5)zombie89.draw(q,e);else depths86(q,e,3);
+ btn.innerHTML='<span class="n">0'+(i+1)+'</span>';btn.append(thumb);
+ const label=document.createElement('b');label.textContent=item[2];btn.append(label);
+ btn.onclick=()=>choose(i);$('roster').append(btn)
+});
+function play(value){
+ paused=!value;
+ $('toggle').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(paused?'<path d="M6 4L19 12L6 20Z" fill="currentColor"/>':'<path d="M8 5V19M16 5V19" style="stroke-width:4"/>')+'</svg>';
+ $('toggle').ariaLabel=$('toggle').title=paused?'Продолжить':'Пауза'
+}
+$('toggle').onclick=()=>play(paused);
+$('again').onclick=()=>{reset();show();play(true)};
+$('slow').onclick=()=>{$('slow').setAttribute('aria-pressed',slowed=!slowed)};
+$('seek').oninput=()=>{
+ const k=Number($('seek').value)/1000;
+ play(false);dragging=true;reset();move(k*duration);show();dragging=false
+};
+window.addEventListener('keydown',e=>{
+ if(e.target instanceof HTMLInputElement||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.code==='Space'&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();play(paused)}
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();choose((index+(e.key==='ArrowRight'?1:-1)+roster.length)%roster.length)}
+});
+mobile.addEventListener('change',show);
+choose(5);play(!paused);let last=performance.now();
+function loop(now){
+ const dt=Math.min(.06,(now-last)/1000)*(slowed?.5:1);last=now;
+ if(!paused&&!document.hidden){if(age>=duration-1e-7)reset();move(Math.min(dt,duration-age));show()}
+ requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop);
+</script></body></html>
